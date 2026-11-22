@@ -7,6 +7,7 @@
 
    Ports:  127.0.0.1:8888  /login, /callback          (loopback only: the OAuth dance in your browser)
            0.0.0.0:8899    /token, /devices, /status   (LAN only: private source addresses, X-App-Key)
+                           /hue                        (same key: forwards light commands to the Philips Hue bridge)
 
    Config  .local/spotify/config.json  { "client_id": "...", "app_key": "..." }
            (allow_ips is no longer used: the TV's IP can change, the app key is the credential)
@@ -93,15 +94,65 @@ http.createServer(async (req, res) => {
   res.writeHead(404); res.end();
 }).listen(8888, "127.0.0.1");
 
+// ---- Philips Hue proxy ----
+// The Hue bridge only speaks HTTPS with its own (private CA) certificate, which the TV's web engine rejects, so the TV
+// posts its light commands here and this process forwards them. .local/hue.json = { bridge, bridgeid, username }
+// (username = the key the bridge gave when its button was pressed). If the bridge stops answering at its saved address
+// (DHCP), Philips' discovery service is asked where our bridge id lives now and the file is updated.
+const HUE = path.join(ROOT, ".local", "hue.json");
+let hue = fs.existsSync(HUE) ? JSON.parse(fs.readFileSync(HUE, "utf8")) : null;
+function hueCall(method, p, body) {
+  return new Promise((resolve, reject) => {
+    const data = body ? JSON.stringify(body) : null;
+    const req = https.request({ hostname: hue.bridge, path: "/api/" + hue.username + p, method, rejectUnauthorized: false, timeout: 4000, headers: data ? { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(data) } : {} },
+      res => { let d = ""; res.on("data", c => d += c); res.on("end", () => { let j = null; try { j = JSON.parse(d); } catch (e) { j = { raw: d.slice(0, 200) }; } resolve({ status: res.statusCode, json: j }); }); });
+    req.on("timeout", () => req.destroy(new Error("hue timeout"))); req.on("error", reject); if (data) req.write(data); req.end();
+  });
+}
+function hueFind() {
+  return new Promise(resolve => {
+    https.get("https://discovery.meethue.com", res => { let d = ""; res.on("data", c => d += c); res.on("end", () => { try { const b = JSON.parse(d).find(x => String(x.id || "").toLowerCase() === String(hue.bridgeid || "").toLowerCase()); resolve(b ? b.internalipaddress : null); } catch (e) { resolve(null); } }); }).on("error", () => resolve(null));
+  });
+}
+function hueRelay(method, p, body) {   // the root relay on loopback (tools/hue-relay.js): macOS lets it reach the LAN where this process may not
+  return new Promise((resolve, reject) => {
+    const data = JSON.stringify({ m: method, p: p, b: body || null });
+    const req = http.request({ hostname: "127.0.0.1", port: 8898, path: "/", method: "POST", timeout: 9000, headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(data) } },
+      res => { let d = ""; res.on("data", c => d += c); res.on("end", () => { let j = null; try { j = JSON.parse(d); } catch (e) {} if (res.statusCode !== 200 || !j) return reject(new Error("relay: " + ((j && j.error) || res.statusCode))); resolve(j); }); });
+    req.on("timeout", () => req.destroy(new Error("relay timeout"))); req.on("error", reject); req.end(data);
+  });
+}
+async function hueProxy(method, p, body) {
+  try { return await hueRelay(method, p, body); }
+  catch (e) { if (e.code !== "ECONNREFUSED") throw e; }      // no relay installed (e.g. the broker run by hand in Terminal): talk to the bridge directly
+  try { return await hueCall(method, p, body); }
+  catch (e) { const ip = await hueFind(); if (!ip || ip === hue.bridge) throw e; console.log("hue bridge moved: " + hue.bridge + " -> " + ip); hue.bridge = ip; fs.writeFileSync(HUE, JSON.stringify(hue, null, 2), { mode: 0o600 }); return hueCall(method, p, body); }
+}
+const HUE_PATH = /^\/(lights|groups)(\/[0-9]+(\/(state|action))?)?$/;      // read lights / groups, set a light's state or a group's action: nothing else
+function readBody(req) { return new Promise(resolve => { let d = ""; req.on("data", c => { d += c; if (d.length > 20000) req.destroy(); }); req.on("end", () => { try { resolve(JSON.parse(d || "null")); } catch (e) { resolve(null); } }); req.on("error", () => resolve(null)); }); }
+
 // ---- LAN server: tokens for the TV, helpers for the operator ----
 http.createServer(async (req, res) => {
   const ip = req.socket.remoteAddress, u = new URL(req.url, "http://x");
   const send = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }); res.end(JSON.stringify(obj)); };
-  if (req.method === "OPTIONS") { res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "X-App-Key", "Access-Control-Max-Age": "600" }); return res.end(); }
+  if (req.method === "OPTIONS") { res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "X-App-Key, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "600" }); return res.end(); }
   if (!isLan(ip)) { res.writeHead(403); return res.end(); }
   // /status needs no key: it is the discovery beacon (the TV probes it by mDNS name, cached IP, or a subnet scan)
   if (u.pathname === "/status") return send(200, { broker: "studiodany", logged_in: !!tokens, client: ip, host: req.headers.host || "" });
   if (req.headers["x-app-key"] !== cfg.app_key) return send(403, { error: "forbidden" });
+  if (u.pathname === "/hue") {                                // POST [{ m: "GET"|"PUT", p: "/groups/85/action", b: {...} }, ...] -> forwarded in order, results returned
+    if (!hue || !hue.username) return send(503, { error: "sin .local/hue.json" });
+    const calls = await readBody(req); if (!Array.isArray(calls) || calls.length > 40) return send(400, { error: "bad request" });
+    const out = [];
+    try {
+      for (const c of calls) {
+        if (!c || !/^(GET|PUT)$/.test(c.m) || !HUE_PATH.test(c.p || "")) { out.push({ status: 400 }); continue; }
+        out.push(await hueProxy(c.m, c.p, c.m === "PUT" ? c.b : null));
+        if (calls.length > 1 && c.m === "PUT") await new Promise(r => setTimeout(r, 70));   // lights one after another: the bridge wants ~10 light commands a second at most
+      }
+      return send(200, out);
+    } catch (e) { return send(502, { error: "hue: " + e.message }); }
+  }
   try {
     const t = await accessToken();
     if (u.pathname === "/token") { console.log(new Date().toISOString().slice(11, 19) + " token -> " + ip + " via " + (req.headers.host || "?")); return send(200, { access_token: t, expires_in: Math.floor((tokens.expires_at - Date.now()) / 1000) }); }

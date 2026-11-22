@@ -99,45 +99,117 @@
     R(x1 + Math.round(n * 0.36), y + S - 2, 20, 6, "#5ea8ff"); R(x1 + Math.round(n * 0.36) + 2, y + S - 1, 16, 2, "#8cc4ff");   // pillow
   }
 
-  /* ---------- tiki bar: back part (posts, wall, bottles, roof, sign, lights) ---------- */
+  /* ---------- tiki bar, remodelled (v0.5) ----------
+     Same footprint as before so props, decorations, patrons and the bartender keep their places: roof ridge y=252 (half
+     width 90) to eave y=312 (half width 190) centred on X+156, posts at X+18 / X+150 / X+294, back wall X+28..X+296
+     y=352..422, counter X+6..X+306 with its top at y=420, stools at X+36 / X+136 / X+236. Everything stays inside BAR.
+     New: layered thatch with a clean outline (the old straw strokes leaked outside the roof), a lashed bamboo ridge with
+     crossed finials, bamboo posts, a cane back wall with mixed bottles, two rattan pendant lamps, a torch on each outer
+     post, a cane-front counter with two carved tiki masks, cushioned bamboo stools. At night (barNight): neon letters on
+     the DANICKYS board, LED strips under the shelves and the counter, lit pendants, glowing mask eyes, live torch flames. */
+  var THATCH = ["#e2c57a", "#d3b062", "#c29a4e", "#ad833c", "#8f6a2c"];
+  var PEND = [X + 76, X + 236], TORCH = [[X + 5, 350], [X + 312, 350]], MASK = [X + 101, X + 201];
+  function bamboo(x, y, w, h, c1, c2) {                  // a vertical cane: body, highlight, shadow edge, a node every 22 px
+    R(x, y, w, h, c1 || "#c9a35a"); R(x, y, 2, h, "#ecd591"); R(x + w - 1, y, 1, h, c2 || "#8f6a2c");
+    for (var n = y + 9; n < y + h - 2; n += 22) { R(x, n, w, 1, c2 || "#8f6a2c"); R(x, n + 1, w, 1, "#ecd591"); }
+  }
+  function lash(x, y, w) { R(x, y, w, 3, "#e9dcb6"); for (var k = 0; k < w; k += 3) R(x + k, y + (k % 2), 1, 2, "#b9a678"); }   // rope lashing
+  function bottle(bx, base, kind, c) {                   // four silhouettes standing on a shelf whose top is at y = base
+    var hi = "rgba(255,255,255,0.4)";
+    if (kind === 0) { R(bx, base - 22, 8, 22, c); R(bx + 2, base - 28, 4, 6, c); R(bx + 2, base - 14, 4, 6, "#ffffff"); R(bx + 1, base - 22, 1, 22, hi); }
+    else if (kind === 1) { R(bx - 1, base - 13, 10, 13, c); R(bx, base - 15, 8, 2, c); R(bx + 2, base - 26, 4, 11, c); R(bx + 2, base - 28, 4, 2, "#e6c87a"); R(bx, base - 12, 1, 10, hi); R(bx + 2, base - 8, 5, 4, "#fff2cc"); }
+    else if (kind === 2) { R(bx - 1, base - 15, 10, 15, c); R(bx + 1, base - 19, 6, 4, c); R(bx + 2, base - 22, 4, 3, "#8a5a2b"); R(bx, base - 14, 1, 13, hi); R(bx + 1, base - 10, 6, 5, "#2b1d14"); R(bx + 2, base - 9, 4, 1, "#ffd36b"); }
+    else { R(bx + 1, base - 24, 6, 24, c); R(bx + 3, base - 30, 2, 6, c); R(bx + 2, base - 31, 4, 1, "#ffffff"); R(bx + 2, base - 24, 1, 24, hi); R(bx + 1, base - 12, 6, 3, "#ffffff"); }
+  }
   function drawBarBack() {
-    var wood = "#8a5a2b", wood2 = "#6b3f1d";
+    var cx = X + 156, apexY = 252, eaveY = 312, y, k, half, e, st, b, p;
+    // bamboo posts, lashed where they meet the eave
     var posts = [X + 18, X + 150, X + 294];
-    for (var p = 0; p < posts.length; p++) { R(posts[p], 300, 7, 186, wood2); R(posts[p], 300, 2, 186, wood); }
-    // back wall + shelves with bottles
-    R(X + 28, 352, 268, 70, "#3b2314"); for (var s = X + 28; s < X + 296; s += 8) R(s, 352, 1, 70, "#2b1a0e");
-    R(X + 28, 352, 268, 3, "#8a5a2b"); R(X + 28, 386, 268, 3, "#8a5a2b");
-    var bc = ["#ff5e5e", "#5ef2ff", "#ffd36b", "#9bff8a", "#ff9ad5", "#c4a2ff", "#ffffff", "#ff9d3b", "#5ef2ff", "#ffd36b"];
-    for (var b = 0; b < 10; b++) { var bx = X + 40 + b * 25, c1 = bc[b], c2 = bc[(b + 4) % 10];
-      R(bx, 362, 8, 22, c1); R(bx + 2, 356, 4, 6, c1); R(bx + 2, 370, 4, 6, "#ffffff"); R(bx + 1, 362, 1, 22, "rgba(255,255,255,0.35)");
-      R(bx + 10, 396, 8, 22, c2); R(bx + 12, 390, 4, 6, c2); R(bx + 12, 404, 4, 6, "#ffffff"); R(bx + 11, 396, 1, 22, "rgba(255,255,255,0.35)"); }
-    // palapa roof: ridge at y=252, eaves at y=312
-    var apexY = 252, eaveY = 312, cx = X + 156;
-    for (var y = apexY; y <= eaveY; y++) { var k = (y - apexY) / (eaveY - apexY), half = 90 + k * 100;
-      R(cx - half, y, half * 2, 1, (y % 3 === 0) ? "#a67c3b" : (y % 3 === 1 ? "#c9a35a" : "#d9b86c")); }
-    for (var st = 0; st < 140; st++) { var sx = cx - 186 + Math.floor(hash(st, 3) * 372), sy = apexY + 4 + Math.floor(hash(st, 4) * 54); R(sx, sy, 1, 4 + Math.floor(hash(st, 5) * 6), "#9a7230"); }  // straw strokes
-    for (var e = 0; e < 380; e += 5) R(cx - 190 + e, eaveY + 1, 3, 3 + (e % 10 === 0 ? 2 : 0), "#8f6a2c");   // fringe
-    R(cx - 95, apexY - 4, 190, 4, "#8f6a2c"); R(cx - 92, apexY - 7, 184, 3, "#a67c3b");                       // ridge cap
-    // two tiki torches beside the ridge sign (the sign itself is a prop: DANICKYS board or the CAFÉ chalkboard)
-    R(cx - 78, 262, 4, 26, "#5a3a1a"); R(cx - 80, 256, 8, 7, "#ff9d3b"); R(cx - 78, 253, 4, 4, "#ffd36b");
-    R(cx + 74, 262, 4, 26, "#5a3a1a"); R(cx + 72, 256, 8, 7, "#ff9d3b"); R(cx + 74, 253, 4, 4, "#ffd36b");
+    for (p = 0; p < posts.length; p++) { bamboo(posts[p], 300, 7, 186, "#b98a4a", "#7a5a26"); lash(posts[p] - 1, 320, 9); }
+    // back bar: a wall of dark canes, two shelves with a pale edge, bottles of four shapes
+    R(X + 28, 352, 268, 70, "#3a2415");
+    for (st = X + 28; st < X + 296; st += 6) { R(st, 352, 1, 70, "#28170c"); R(st + 3, 352, 1, 70, "#4b2f1b"); }
+    R(X + 28, 384, 268, 4, "#a67c3b"); R(X + 28, 384, 268, 1, "#e2c57a"); R(X + 28, 418, 268, 4, "#a67c3b"); R(X + 28, 418, 268, 1, "#e2c57a");
+    R(X + 26, 350, 272, 3, "#8f6a2c"); R(X + 26, 350, 272, 1, "#d3b062");                               // top rail of the wall
+    var bc = ["#ff5e5e", "#5ef2ff", "#ffd36b", "#9bff8a", "#ff9ad5", "#c4a2ff", "#f4f4f4", "#ff9d3b", "#2bb3a9", "#e8453c"];
+    for (b = 0; b < 10; b++) { bottle(X + 40 + b * 25, 384, b % 4, bc[b]); bottle(X + 52 + b * 25, 418, (b + 2) % 4, bc[(b + 4) % 10]); }
+    // two rattan pendant lamps hanging from the eave beam
+    for (p = 0; p < PEND.length; p++) { var px = PEND[p], ws = [6, 10, 14, 16];
+      R(px, 318, 1, 14, "#2b2b2b");
+      for (k = 0; k < 4; k++) { R(px - ws[k] / 2, 331 + k * 2, ws[k] + 1, 2, k % 2 ? "#a67c3b" : "#d3b062"); for (e = -ws[k] / 2 + 1; e < ws[k] / 2; e += 3) R(px + e, 331 + k * 2, 1, 2, "#7a5a26"); }
+      R(px - 8, 339, 17, 1, "#7a5a26"); R(px - 2, 340, 5, 3, "#fff6dc"); }
+    // a torch strapped to each outer post (flames are drawn per frame after dusk)
+    for (p = 0; p < TORCH.length; p++) { var tx = TORCH[p][0], ty = TORCH[p][1], inner = p === 0 ? tx + 2 : posts[2] + 7, wd = p === 0 ? posts[0] - tx - 2 : tx - posts[2] - 8;
+      bamboo(tx - 1, ty + 3, 3, 52, "#b98a4a", "#7a5a26"); lash(inner, ty + 14, wd); lash(inner, ty + 40, wd);
+      R(tx - 5, ty - 2, 11, 6, "#3b2314"); R(tx - 4, ty - 4, 9, 2, "#6b4a22"); R(tx - 3, ty + 4, 7, 1, "#2b1d14"); R(tx - 2, ty - 5, 5, 1, "#2b1d14"); }
+    // palapa roof: five overlapping thatch tiers, each lighter at the top and ragged at its lower edge; every pixel stays inside the outline
+    for (y = apexY; y <= eaveY; y++) { k = (y - apexY) / (eaveY - apexY); half = Math.round(90 + k * 100);
+      var tier = Math.min(4, Math.floor(k * 5)), inT = (k * 5) - tier;                                  // position inside the tier, 0 top .. 1 bottom
+      R(cx - half, y, half * 2, 1, THATCH[Math.min(4, Math.floor(inT * 3) + (tier % 2))]);
+      R(cx - half, y, 2, 1, "#7a5a26"); R(cx + half - 2, y, 2, 1, "#7a5a26"); }                          // clean sloped edges
+    for (var t5 = 1; t5 < 5; t5++) { y = apexY + Math.round(t5 * 12); half = Math.round(90 + (y - apexY) / 60 * 100);
+      for (e = -half + 3; e < half - 4; e += 3) { var len = 2 + Math.floor(hash(e, t5) * 4); R(cx + e, y, 2, len, hash(e, t5 + 9) < 0.5 ? "#8f6a2c" : "#7a5a26"); } }       // the ragged hem of each tier, hanging over the next one
+    for (st = 0; st < 260; st++) { y = apexY + 3 + Math.floor(hash(st, 4) * 52); half = 90 + (y - apexY) / 60 * 100 - 5; var sx = cx + Math.round((hash(st, 3) * 2 - 1) * half);
+      R(sx, y, 1, 3 + Math.floor(hash(st, 5) * 4), hash(st, 6) < 0.5 ? "#ecd591" : "#a67c3b"); }       // straw strokes, clipped to the roof
+    R(cx - 188, eaveY - 1, 376, 2, "#7a5a26");                                                           // eave beam
+    for (e = 0; e < 380; e += 3) R(cx - 190 + e, eaveY + 1, 2, 3 + Math.floor(hash(e, 11) * 4), e % 2 ? "#a67c3b" : "#8f6a2c");   // fringe
+    // ridge: a lashed bamboo pole with crossed finials at both ends
+    R(cx - 96, apexY - 5, 192, 5, "#c9a35a"); R(cx - 96, apexY - 5, 192, 1, "#ecd591"); R(cx - 96, apexY - 1, 192, 1, "#8f6a2c");
+    for (e = -84; e <= 84; e += 28) lash(cx + e - 2, apexY - 6, 5);
+    for (k = 0; k < 10; k++) { R(cx - 101 + k, apexY - 1 - k, 3, 2, "#b98a4a"); R(cx - 91 - k, apexY - 1 - k, 3, 2, "#8f6a2c"); R(cx + 98 - k, apexY - 1 - k, 3, 2, "#b98a4a"); R(cx + 88 + k, apexY - 1 - k, 3, 2, "#8f6a2c"); }
   }
 
-  /* ---------- tiki bar: front part (counter, props, stools, surfboard) ---------- */
+  /* ---------- tiki bar: front part (counter, masks, stools, surfboard) ---------- */
+  function tikiMask(mx, y) {                             // carved plaque: brow, slanted eyes, long nose, a row of teeth
+    R(mx - 13, y, 26, 36, "#4e3014"); R(mx - 12, y + 1, 24, 34, "#6b4a22"); R(mx - 12, y + 1, 24, 1, "#a67c3b"); R(mx - 12, y + 1, 1, 34, "#8a6a44");
+    R(mx - 10, y + 5, 20, 3, "#3b2314"); R(mx - 10, y + 9, 8, 5, "#2b1d14"); R(mx + 2, y + 9, 8, 5, "#2b1d14"); R(mx - 8, y + 10, 4, 3, "#f4e4b8"); R(mx + 4, y + 10, 4, 3, "#f4e4b8");
+    R(mx - 2, y + 12, 4, 11, "#8a6a44"); R(mx - 4, y + 21, 8, 3, "#8a6a44");
+    R(mx - 9, y + 26, 18, 6, "#2b1d14"); for (var k = 0; k < 4; k++) R(mx - 8 + k * 4 + 1, y + 27, 3, 4, "#f4e4b8");
+    R(mx - 12, y + 16, 3, 2, "#3b2314"); R(mx + 9, y + 16, 3, 2, "#3b2314");
+  }
   function drawBarFront() {
-    var wood2 = "#6b3f1d";
-    R(X + 6, 420, 300, 6, "#c08a4a"); R(X + 6, 420, 300, 2, "#e0a860"); R(X + 6, 426, 300, 57, "#8a5a2b");
-    for (var s = X + 6; s < X + 306; s += 12) R(s, 426, 2, 57, wood2);
-    for (var r = X + 8; r < X + 306; r += 6) R(r, 442, 3, 2, "#d9b86c");                                     // rope band
+    var s, i = 0, st;
+    R(X + 4, 420, 304, 6, "#c08a4a"); R(X + 4, 420, 304, 2, "#ecc27e"); R(X + 4, 425, 304, 1, "#7a4f22");            // counter top, a little wider than the front
+    for (s = X + 6; s < X + 306; s += 6, i++) { R(s, 426, 6, 57, i % 2 ? "#b98a4a" : "#a67c3b"); R(s, 426, 1, 57, "#d9b86c"); R(s + 5, 426, 1, 57, "#7a5a26"); R(s, 438 + (i * 7) % 26, 6, 1, "#7a5a26"); }   // front of vertical canes
+    lash(X + 6, 430, 300); lash(X + 6, 475, 300);
     R(X + 6, 481, 300, 2, "#4a2a10");
+    for (i = 0; i < MASK.length; i++) tikiMask(MASK[i], 437);
     // hurricane lamp (the counter props live in PROPS below: tiki set or coffee set by hour)
     R(X + 264, 394, 14, 26, "#d9d9ea"); R(X + 262, 418, 18, 3, "#2b1d14"); R(X + 262, 392, 18, 3, "#2b1d14"); R(X + 268, 391, 6, 2, "#2b1d14");  // lamp body (flame drawn at night)
-    // stools
-    for (var st = 0; st < 3; st++) { var sx = X + 36 + st * 100; R(sx, 474, 30, 8, "#c08a4a"); R(sx, 474, 30, 2, "#e0a860"); R(sx + 3, 482, 4, 37, wood2); R(sx + 23, 482, 4, 37, wood2); R(sx + 3, 500, 24, 2, wood2); }
+    // bamboo stools with a cushion each
+    var cush = ["#2bb3a9", "#ff7f50", "#ffd36b"];
+    for (st = 0; st < 3; st++) { var sx = X + 36 + st * 100;
+      R(sx + 1, 471, 28, 2, cush[st]); R(sx, 473, 30, 4, cush[st]); R(sx + 2, 472, 26, 1, "rgba(255,255,255,0.35)"); R(sx, 477, 30, 4, "#c08a4a"); R(sx, 477, 30, 1, "#ecc27e");
+      bamboo(sx + 3, 481, 4, 38, "#b98a4a", "#7a5a26"); bamboo(sx + 23, 481, 4, 38, "#b98a4a", "#7a5a26"); R(sx + 3, 500, 24, 2, "#8f6a2c"); R(sx + 3, 500, 24, 1, "#c9a35a"); }
     // surfboard leaning on the left post: pointed nose, center stripe, fin
-    for (var i = 0; i < 150; i++) { var k = i / 150, w = Math.round(22 * Math.pow(Math.sin(k * Math.PI), 0.6)), bx = X - 40 + i * 0.12;
+    for (i = 0; i < 150; i++) { var k = i / 150, w = Math.round(22 * Math.pow(Math.sin(k * Math.PI), 0.6)), bx = X - 40 + i * 0.12;
       R(bx - w / 2, 334 + i, w, 1, i % 2 === 0 ? "#ff7f50" : "#ff8d60"); if (w > 6) R(bx - 1, 334 + i, 3, 1, "#fff2cc"); }
     R(X - 34, 452, 6, 12, "#2b1d14"); R(X - 36, 460, 4, 8, "#2b1d14");                                           // fin
+  }
+
+  /* ---------- the bar after dark: everything that glows, painted after the night tint ----------
+     Static glows live in two cached layers (built once): `glow` = shelf and counter LED strips, pendant bulbs, mask eyes;
+     `neon` = the DANICKYS letters as neon tubes (only while the tiki sign is up). Torch flames flicker per frame. */
+  function buildBarNight() {
+    var G = g, i, k;
+    layers.glow = mk(); g = layers.glow.getContext("2d");
+    R(X + 28, 388, 268, 1, "#5ef2ff"); R(X + 28, 389, 268, 5, "rgba(94,242,255,0.14)"); R(X + 28, 353, 268, 1, "#ff9ad5"); R(X + 28, 354, 268, 5, "rgba(255,154,213,0.14)");   // shelf strips
+    R(X + 8, 427, 296, 1, "#ffb347"); R(X + 8, 428, 296, 6, "rgba(255,170,80,0.20)");                                    // under the counter top
+    for (i = 0; i < PEND.length; i++) { radial(PEND[i], 341, 26, "rgba(255,214,140,A)", 0.5); R(PEND[i] - 2, 340, 5, 3, "#fffbe8"); }
+    for (i = 0; i < MASK.length; i++) { radial(MASK[i] - 6, 448, 7, "rgba(94,242,255,A)", 0.7); radial(MASK[i] + 6, 448, 7, "rgba(94,242,255,A)", 0.7); R(MASK[i] - 8, 447, 4, 3, "#c8fbff"); R(MASK[i] + 4, 447, 4, 3, "#c8fbff"); }
+    layers.neon = mk(); g = layers.neon.getContext("2d");
+    var letters = "DANICKYS", cols = ["#ff5e9a", "#5ef2ff"], halo = ["rgba(255,94,154,A)", "rgba(94,242,255,A)"];
+    for (i = 0; i < letters.length; i++) radial(CX - 48 + i * 12 + 5, 272, 13, halo[i % 2], 0.38);
+    for (i = 0; i < letters.length; i++) { text(CX - 48 + i * 12, 265, letters.charAt(i), 2, cols[i % 2]); }
+    g = G;
+  }
+  function barNight(t, L, closed, W, propKey) {
+    var on = closed ? 0 : L.lightsOn; if (on <= 0.01) return;
+    g.globalAlpha = on; blit(layers.glow, BAR);
+    if (propKey.charAt(5) === "t") { g.globalAlpha = on * (0.9 + 0.1 * Math.sin(t * 9) * (Math.sin(t * 0.7) > 0.96 ? 3 : 0.3)); g.drawImage(layers.neon, CX - 70, 250, 140, 44, CX - 70, 250, 140, 44); }   // a faint hum, and a flicker now and then
+    g.globalAlpha = 1;
+    if (W.rain < 0.6) for (var i = 0; i < TORCH.length; i++) { var tx = TORCH[i][0], ty = TORCH[i][1] - 5, h = 6 + Math.round(Math.abs(Math.sin(t * 9 + i * 2.1)) * 6), dx = Math.round(Math.sin(t * 6 + i) * 1.2);
+      radial(tx, ty - 4, 22, "rgba(255,160,70,A)", 0.4 * on); R(tx - 3 + dx, ty - h, 6, h, "#ff9d3b"); R(tx - 2 + dx, ty - Math.round(h * 0.7), 4, Math.round(h * 0.7), "#ffd36b"); R(tx - 1, ty - 3, 2, 3, "#fff6dc"); }
   }
 
   /* ---------- string lights (per frame so they swing with the wind; the bulbs stay bright at night) ---------- */
@@ -180,9 +252,11 @@
         R(X + 236, 404, 12, 16, "#f4f4f4"); R(X + 234, 402, 6, 3, "#f4f4f4"); R(X + 248, 408, 3, 6, "#f4f4f4"); R(X + 237, 404, 1, 16, "#dcdcdc");
         R(X + 254, 408, 10, 12, "#dff3ff"); R(X + 253, 406, 12, 3, "#8a8a96"); for (var j = 0; j < 6; j++) R(X + 255 + (j % 3) * 3, 411 + Math.floor(j / 3) * 4, 2, 2, "#ffffff"); } },
     { tiki: function () {                                   // "DANICKYS" board on the ridge
+        R(CX - 58, 248, 2, 10, "#e9dcb6"); R(CX + 56, 248, 2, 10, "#e9dcb6");                                   // ropes from the ridge pole
         R(CX - 66, 258, 132, 30, "#2b1d14"); R(CX - 63, 261, 126, 24, "#f4e4b8"); R(CX - 63, 261, 126, 2, "#fff6dc");
         var letters = "DANICKYS", cols = ["#c0392b", "#1f7a3a"]; for (var i = 0; i < letters.length; i++) text(CX - 48 + i * 12, 265, letters.charAt(i), 2, cols[i % 2]); },
       coffee: function () {                                 // chalkboard "CAFÉ" with a steaming cup in chalk
+        R(CX - 58, 248, 2, 10, "#e9dcb6"); R(CX + 56, 248, 2, 10, "#e9dcb6");
         R(CX - 66, 258, 132, 30, "#5a3a1a"); R(CX - 63, 261, 126, 24, "#1e2a24"); R(CX - 61, 263, 122, 1, "#5f6f66"); R(CX - 61, 283, 122, 1, "#5f6f66");
         text(CX - 34, 265, "CAFÉ", 2, "#f4f4f4"); R(CX + 22, 273, 10, 8, "#f4f4f4"); R(CX + 32, 275, 3, 4, "#f4f4f4"); R(CX + 24, 281, 6, 1, "#f4f4f4");
         R(CX + 24, 266, 1, 4, "#ffd36b"); R(CX + 27, 265, 1, 5, "#ffd36b"); R(CX + 30, 266, 1, 4, "#ffd36b"); R(CX - 58, 266, 8, 2, "#ff9ad5"); R(CX - 58, 278, 8, 2, "#9bff8a"); } }
@@ -193,7 +267,7 @@
     for (var i = 0; i < n; i++) { var swapAt = 11.5 + (i + 1) * (0.5 / (n + 1)); s += (hour >= swapAt || hour < 3) ? "t" : "c"; }
     return s;
   }
-  var propsKey = "", propsCanvas = null, PROPSBOX = [X - 70, 250, 400, 175];
+  var propsKey = "", propsCanvas = null, PROPSBOX = [X - 70, 246, 400, 179];
   function propsLayer(hour) {
     var key = propState(hour);
     if (key !== propsKey) {
@@ -291,6 +365,7 @@
   }
 
   /* ---------- lighting pass (logical canvas) ---------- */
+  var BOARD = [X - 54, 332, 42, SHORE_Y - 332];              // the part of the leaning surfboard above the shore line
   var CAST = [X - 130, 380, 560, LH - 380];                   // where the bulb cast may land (sand around the bar, counter top)
   function radial(cx, cy, r, color, a) {
     var gr = g.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -315,10 +390,12 @@
       g.fillRect(PALMS[0] + PALMS[2], 356, BAR[0] - PALMS[0] - PALMS[2], SHORE_Y - 356);   // the strip above the sand between the palms and the bar: heads of the people around the fire pit
       // the bar keeps its own night palette: the same blue tint a touch lighter, so roof, posts, bottles and sign read desaturated, not muddy
       g.fillStyle = "rgba(" + rgb + "," + (A * 0.8).toFixed(3) + ")"; g.fillRect(BAR[0], BAR[1], BAR[2], SHORE_Y - BAR[1]);
+      // the surfboard leaning on the post crosses the shore line: bring its upper half (inside the bar box, tinted at 0.8) to the same tint as its lower half on the sand
+      g.fillStyle = "rgba(" + rgb + "," + (1 - (1 - A) / (1 - A * 0.8)).toFixed(3) + ")"; g.fillRect(BOARD[0], BOARD[1], BOARD[2], BOARD[3]);
     }
     if (lightsOn > 0.01) {
       // the bulbs' warm cast lands only on the sand around the bar and the counter top (the bartender gets it through his own palette)
-      g.save(); g.beginPath(); g.rect(CAST[0], SHORE_Y, CAST[2], LH - SHORE_Y); g.rect(X + 6, 418, 300, 9); g.clip();
+      g.save(); g.beginPath(); g.rect(CAST[0], SHORE_Y, CAST[2], LH - SHORE_Y); g.rect(X + 6, 418, 300, 9); g.rect(BOARD[0], BOARD[1], BOARD[2], BOARD[3]); g.clip();   // sand, counter top and the upper half of the surfboard
       g.globalAlpha = lightsOn; blit(layers.cast, CAST); g.globalAlpha = 1; g.restore();
       radial(FIRE.x, FIRE.y - 4, 90, "rgba(255,150,60,A)", 0.45 * lightsOn);
     }
@@ -406,6 +483,7 @@
     if (D) { blit(D.layer("front", S.month, S.day), BAR); D.dynamic(new Date()); }
     if (A) A.front(t, dt, S, L);                                  // patrons, dog, kid, selfie
     lighting(S, L, closed, W, ldx);
+    barNight(t, L, closed, W, pk);                                // neon sign, LED strips, pendants, mask eyes, torch flames
     if (!closed) { g.save(); g.beginPath(); g.rect(X + 96, 300, 110, 120); g.clip(); bartender(t, S, L, S.hour < 12); g.restore(); }   // above the counter only
     if (D) D.lights(L, t);                                        // candle / Christmas-light glows stay bright at night
     if (A) A.glow(t, L);                                          // fireworks
@@ -430,6 +508,7 @@
       radial(X + 156, 430, 200, "rgba(255,200,130,A)", 0.34); radial(X + 156, 520, 260, "rgba(255,190,120,A)", 0.22);
       layers.halos = mk(); g = layers.halos.getContext("2d");                       // bulb bloom (applied source-over)
       for (var j = 0; j < bulbs.length; j++) radial(bulbs[j].x, bulbs[j].y, 8, hexToRgbaA(bulbs[j].c), 0.55);
+      buildBarNight();
       buildPost(); g = fctx;
     },
     setPost: function (o) { for (var k in o) post[k] = o[k]; buildPost(); },

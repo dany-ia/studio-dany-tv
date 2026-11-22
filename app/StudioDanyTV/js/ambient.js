@@ -79,17 +79,21 @@
   var VARIANTS = [
     { shirt: "#ffd36b", hair: "#2b1d14", skin: "#d9a06b", pants: "#3b5a8a", hat: null },
     { shirt: "#5ea8ff", hair: "#8a5a2b", skin: "#f1c9a5", pants: "#2b2b33", hat: null },
-    { shirt: "#ff9ad5", hair: "#2b1d14", skin: "#8d5a3b", pants: "#f4f4f4", hat: "#e6c87a" },
+    { shirt: "#ff9ad5", hair: "#2b1d14", skin: "#8d5a3b", pants: "#f4f4f4", hat: "#e6c87a", g: "f" },
     { shirt: "#2f9e4f", hair: "#5a3a1a", skin: "#d9a06b", pants: "#c0392b", hat: null },
-    { shirt: "#f4f4f4", hair: "#c0392b", skin: "#f1c9a5", pants: "#2bb3a9", hat: "#ff5e5e" },
-    { shirt: "#c4a2ff", hair: "#2b1d14", skin: "#8d5a3b", pants: "#3b5a8a", hat: null }
+    { shirt: "#f4f4f4", hair: "#c0392b", skin: "#f1c9a5", pants: "#2bb3a9", hat: "#ff5e5e", g: "f" },
+    { shirt: "#c4a2ff", hair: "#2b1d14", skin: "#8d5a3b", pants: "#3b5a8a", hat: null, g: "f" }
   ];
+  /* Women (g: "f") wear long hair in every frame and a bikini or one-piece by day; men have short hair and trunks.
+     MEN / WOMEN list the variant indexes, used to pair couples as one man and one woman. */
+  var MEN = [], WOMEN = [];
+  (function () { for (var i = 0; i < VARIANTS.length; i++) (VARIANTS[i].g ? WOMEN : MEN).push(i); })();
   var frames = {}, Z = 1.5;                                  // characters are drawn at 1.5x like the bartender
   /* Wardrobe (v0.4.2): swimwear by day, clothes at night. WEAR is "d" or "n" (set every frame from the daylight) and is part
      of every frame key. By day look(v) returns a palette whose shirt / pants are markers; the frame painter below turns them
      into bare skin plus trunks (style 0), a bikini (1) or a one-piece (2), drops the shirt seam and leaves the feet bare. */
   var WEAR = "d", curSwim = null, SWIMS = [];
-  (function () { var ST = [0, 0, 1, 0, 2, 1]; for (var i = 0; i < VARIANTS.length; i++) { var B = VARIANTS[i]; SWIMS.push({ skin: B.skin, hair: B.hair === "#2b1d14" ? "#2b1d15" : B.hair, hat: B.hat, shirt: "@top", pants: "@legs", style: ST[i % ST.length], c: B.shirt === "#f4f4f4" ? B.pants : B.shirt }); } })();
+  (function () { var ST = [0, 0, 1, 0, 2, 1]; for (var i = 0; i < VARIANTS.length; i++) { var B = VARIANTS[i]; SWIMS.push({ g: B.g, skin: B.skin, hair: B.hair === "#2b1d14" ? "#2b1d15" : B.hair, hat: B.hat, shirt: "@top", pants: "@legs", style: ST[i % ST.length], c: B.shirt === "#f4f4f4" ? B.pants : B.shirt }); } })();
   function look(v) { if (WEAR !== "d") { curSwim = null; return VARIANTS[v]; } curSwim = SWIMS[v]; return curSwim; }
   function frame(key, w, h, ox, oy, paint) {                 // ox, oy = origin (feet) inside the canvas, in unscaled units
     key += WEAR; var c = frames[key];
@@ -121,6 +125,7 @@
       Q(-7, -25, 3, 9, V.skin); Q(4, -25, 3, 9, V.skin);                                                    // arms
       if (f === 0) { Q(-4, -14, 3, 12, V.pants); Q(1, -14, 3, 12, V.pants); Q(-5, -2, 4, 2, "#2b1d14"); Q(1, -2, 4, 2, "#2b1d14"); }
       else { Q(-6 + d, -14, 3, 11, V.pants); Q(2 - d, -14, 3, 12, V.pants); Q(-7 + d, -3, 4, 2, "#2b1d14"); Q(1 - d, -2, 4, 2, "#2b1d14"); }
+      if (V.g) Q(d > 0 ? -6 : 4, -34, 3, 13, V.hair);                                                         // long hair down the back
     });
   }
   /* person sitting on a stool, back to the viewer (nod 0/1, sip 0/1) */
@@ -134,6 +139,7 @@
       Q(-10, -24 + n, 3, 12, V.skin);
       if (sip) { Q(7, -30 + n, 3, 8, V.skin); Q(8, -36 + n, 4, 8, "#5ef2ff"); Q(9, -38 + n, 2, 2, "#ff5e7a"); } else Q(7, -24 + n, 3, 10, V.skin);
       Q(-6, -8, 5, 8, V.pants); Q(3, -8, 5, 8, V.pants);
+      if (V.g) Q(-6, -34 + n, 12, 12, V.hair);
     });
   }
   function dogFrame(f, dir) {
@@ -166,6 +172,7 @@
       Q(-5, -26, 10, 12, V.shirt); Q(-7, -25, 3, 9, V.skin);
       Q(4, -30, 3, 6, V.skin); Q(6, -36, 3, 7, V.skin); Q(7, -42, 3, 4, "#2b2b33"); Q(8, -41, 1, 2, flash ? "#ffffff" : "#5ef2ff");  // raised arm, phone
       Q(-4, -14, 3, 12, V.pants); Q(1, -14, 3, 12, V.pants); Q(-5, -2, 4, 2, "#2b1d14"); Q(1, -2, 4, 2, "#2b1d14");
+      if (V.g) { Q(-6, -34, 2, 12, V.hair); Q(4, -34, 2, 12, V.hair); }
     });
   }
 
@@ -175,6 +182,7 @@
     sun: ["10101", "01110", "11111", "01110", "10101", "#ff9d3b"], drink: ["11111", "01110", "00100", "00100", "01110", "#2bb3a9"],
     coffee: ["01000", "11110", "11111", "11110", "01110", "#6b4a22"], smile: ["01010", "00000", "10001", "01110", "00000", "#2b1d14"],
     zzz: ["11100", "00100", "01000", "11100", "00000", "#5ea8ff"], excl: ["00100", "00100", "00100", "00000", "00100", "#c0392b"],
+    meat: ["01110", "11111", "11111", "01111", "00010", "#a0522d"],
     fish: ["00110", "01111", "11111", "01111", "00110", "#5ea8ff"], star: ["00100", "01110", "11111", "01110", "01010", "#ffd36b"]
   };
   function bubble(x, y, icon) {
@@ -278,7 +286,7 @@
   function updSmoke(t, dt, L, S, lit, grillOn) {
     var w = S.windEff != null ? S.windEff : S.wind;
     if (lit && Math.random() < 0.35) smoke.push({ x: FIREP.x + rnd(-6, 6), y: FIREP.y - 13, vx: rnd(-3, 3) + w * 0.4, vy: -rnd(10, 16), a: 0.35, life: 0 });
-    if (grillOn && Math.random() < 0.25) smoke.push({ x: 936 + rnd(-4, 4), y: 492, vx: rnd(-2, 2) + w * 0.4, vy: -rnd(9, 14), a: 0.3, life: 0 });
+    if (grillOn && Math.random() < 0.45) smoke.push({ x: 936 + rnd(-4, 4), y: 492, vx: rnd(-2, 2) + w * 0.4, vy: -rnd(9, 14), a: 0.3, life: 0 });
     for (var i = smoke.length - 1; i >= 0; i--) { var p = smoke[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life += dt; p.a -= dt * 0.07; if (p.a <= 0) { smoke.splice(i, 1); continue; }
       var s = 2 + Math.floor(p.life * 2); P.ctx().fillStyle = "rgba(200,200,210," + p.a.toFixed(2) + ")"; P.ctx().fillRect(Math.round(p.x), Math.round(p.y), s, s); }
   }
@@ -301,12 +309,19 @@
       if (d.life <= 0 || d.x > 980 || d.y > 540) { debris.splice(i, 1); continue; }
       if (d.leaf) R(d.x, d.y, 3, 2, d.c); else R(d.x, d.y, 5 + Math.round(w * 0.1), 1, d.c); }
   }
-  function drawGrill(S) {                           // charcoal grill on the sand beside the bar, lit 18-22 (dinner hours)
-    var x = 935, y = 500, on = S.hour >= 18 && S.hour < 22;
+  var grill = null;                                 // the running carne asada (evGrill), or null: the grill is only lit while someone is cooking
+  function drawGrill(S, t) {                        // charcoal grill on the sand beside the bar
+    var x = 935, y = 500, on = !!(grill && grill.lit);
     R(x - 11, y - 6, 24, 9, "#333"); R(x - 9, y - 8, 20, 2, "#555"); R(x - 8, y + 3, 2, 14, "#333"); R(x + 8, y + 3, 2, 14, "#333"); R(x - 6, y + 10, 14, 1, "#333");
     for (var i = 0; i < 5; i++) R(x - 9 + i * 5, y - 7, 3, 1, "#777");
-    if (on) { R(x - 6, y - 10, 4, 3, "#ff9d3b"); R(x + 2, y - 11, 4, 4, "#ffd36b"); R(x - 2, y - 9, 3, 2, "#ff5e5e"); R(x - 8, y - 5, 18, 2, "#c43d1f"); }
+    if (on) { grillFire(x, y, t); R(x - 8, y - 5, 18, 2, "#c43d1f"); }
     return on;
+  }
+
+  function grillFire(x, y, t) {                     // low flames licking through the grate and the meat on it (raw, browning, done; then a fresh batch)
+    for (var i = 0; i < 4; i++) { var h = 2 + Math.round(Math.abs(Math.sin(t * 8 + i * 1.7)) * 3); R(x - 8 + i * 5, y - 8 - h, 3, h, i % 2 ? "#ffd36b" : "#ff9d3b"); }
+    var m = ((t - grill.t0) % 24) / 24, c = m < 0.3 ? "#c0392b" : (m < 0.65 ? "#8a4a2b" : "#5a3416");
+    for (var k = 0; k < 3; k++) R(x - 8 + k * 6, y - 10, 5, 2, c);
   }
 
   /* ================= beach life (v0.4): random events driven by hour, weekday, date and weather =================
@@ -315,7 +330,7 @@
      Events are plain actors in `agents` with step(a, t, dt) (return false = gone) and draw / drawSea / drawSky.
      Sea actors are painted before the sand and palms (so they sit behind them) and get the night tint there.
      The dev overlay ("evento" field) and ?event=name fire any of them on demand, ignoring the conditions. */
-  var CTX = null, fireOn = false, lastRun = {}, nextEvent = 25, lastEvent = "", pending = [], hamGuest = null, HAMG = { x1: 166, x2: 346, y: 388, S: 24 }, splashes = [];
+  var warming = false, CTX = null, fireOn = false, lastRun = {}, nextEvent = 25, lastEvent = "", pending = [], hamGuest = null, HAMG = { x1: 166, x2: 346, y: 388, S: 24 }, splashes = [];
   var FIESTAS = { "9-15": 1, "9-16": 1, "12-24": 1, "12-31": 1, "1-1": 1 };                 // fireworks nights
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function context(t, S, L) {
@@ -323,7 +338,7 @@
     return { t: t, h: h, S: S, L: L, day: L.d > 0.5, night: L.d < 0.1, cloud: W.cloud || 0, clear: (W.cloud || 0) <= 0.5 && !(W.rain > 0) && !(W.fog > 0), rain: W.rain || 0, wet: (W.rain || 0) > 0.3, storm: !!W.storm,
       wind: S.wind || 0, windEff: S.windEff != null ? S.windEff : (S.wind || 0), temp: E.temp != null ? E.temp : 28,
       weekend: dow === 0 || dow === 6 || (dow === 5 && h >= 18), sat: dow === 6, month: S.month, dom: S.day, fiesta: !!FIESTAS[S.month + "-" + S.day], love: S.month === 2 && S.day === 14,
-      fullMoon: A.moonFrac > 0.9 && A.moonUp > 0.2, closing: h >= 3 && h < 6.5, fire: fireOn };
+      fullMoon: A.moonFrac > 0.9 && A.moonUp > 0.2, closing: h >= 3 && h < 6.5, fire: fireOn, acts: todaysActs(S) };
   }
   /* walk in 2D toward (tx, ty); true on arrival */
   function go(a, dt, tx, ty, sp) {
@@ -334,7 +349,7 @@
   }
   function actor(o) { o.walk = 0; if (!o.dir) o.dir = 1; if (o.v == null) o.v = Math.floor(Math.random() * VARIANTS.length); agents.push(o); return o; }
   function busy(z) { for (var i = 0; i < agents.length; i++) if (agents[i].zone === z) return true; return false; }
-  function sandX(a, b) { return rnd(a, b); }   // a spot on the open front sand (the fire pit sits further up the beach since v0.4.3)
+  function sandX(a, b) { return rnd(Math.max(a, 300), Math.max(b, 420)); }   // a spot on the open front sand, right of the now-playing block (x < 300 sits behind the HUD text)
   function walker(a) { var w = WEAR; if (a.zone === "swim") WEAR = "d"; put(walkFrame(a.v, Math.floor(a.walk) % 2, a.dir), a.x, a.y); WEAR = w; }   // swimmers stay in swimwear whatever the hour
   function say(a, t, icons, every) { if (t > (a.nextBubble || 0)) { a.icon = pick(icons); a.bubbleUntil = t + rnd(2, 3); a.nextBubble = t + rnd(every, every * 2.2); } }
 
@@ -348,6 +363,7 @@
       Q(-5, -17, 10, 12, V.shirt);
       Q(d > 0 ? -3 : -7, -6, 10, 5, V.pants); Q(d > 0 ? 6 : -9, -9, 3, 7, V.pants); Q(d > 0 ? 8 : -11, -2, 3, 2, "#2b1d14");
       if (arm) Q(d > 0 ? 3 : -6, -19, 3, 6, V.skin); else Q(d > 0 ? 3 : -10, -14, 7, 3, V.skin);
+      if (V.g) Q(d > 0 ? -6 : 4, -25, 3, 12, V.hair);
     });
   }
   function lieFrame(v, knee) {                            // lying in the hammock, head to the left; knee 0/1 = one knee up
@@ -358,6 +374,7 @@
       Q(-10, -8, 13, 6, V.shirt); Q(-7, -10, 7, 2, V.skin);
       Q(3, -7, 12, 5, V.pants);
       if (knee) { Q(8, -12, 3, 6, V.pants); Q(11, -8, 5, 3, V.pants); } Q(15, -9, 3, 5, V.skin);
+      if (V.g) { Q(-21, -9, 3, 8, V.hair); Q(-19, -3, 7, 2, V.hair); }
     });
   }
   function surfFrame(v, dir) {                            // crouched on a board, arms out
@@ -367,6 +384,7 @@
       Q(-3 + d, -23, 6, 6, V.skin); Q(-4 + d, -25, 8, 3, V.hair); Q(d > 0 ? 3 : -2, -21, 1, 1, "#2b1d14");
       Q(-4, -17, 8, 9, V.shirt); Q(-10, -16, 6, 2, V.skin); Q(4, -16, 6, 2, V.skin);
       Q(-6, -8, 4, 5, V.pants); Q(2, -8, 4, 5, V.pants); Q(-8, -3, 4, 3, V.skin); Q(4, -3, 4, 3, V.skin);
+      if (V.g) Q(d > 0 ? -5 : 3, -23, 3, 10, V.hair);
     });
   }
   function punchFrame(v, dir, f) {                        // standing, fists up; f = 1 throws the front arm
@@ -379,6 +397,7 @@
       Q(d > 0 ? -7 : 4, -25, 3, 6, V.skin); Q(d > 0 ? -6 : 3, -28, 3, 4, V.skin);
       if (f) { Q(d > 0 ? 4 : -14, -25, 10, 3, V.skin); Q(d > 0 ? 13 : -16, -26, 3, 5, V.skin); } else { Q(d > 0 ? 4 : -7, -25, 3, 5, V.skin); Q(d > 0 ? 5 : -9, -28, 4, 4, V.skin); }
       Q(-6, -14, 3, 12, V.pants); Q(3, -14, 3, 12, V.pants); Q(-7, -2, 4, 2, "#2b1d14"); Q(3, -2, 4, 2, "#2b1d14");
+      if (V.g) Q(d > 0 ? -6 : 4, -34, 3, 13, V.hair);
     });
   }
   /* a walk frame standing in water: only the top `vis` px show, with a foam line at the waterline (y) */
@@ -477,31 +496,35 @@
     WEAR = wr;
   }
 
-  /* ---------- 4. surfer: rides in from the left, carves, turns back (or wipes out and paddles home) ---------- */
-  function evSurf(t, C, force) {
+  /* ---------- 4. paddle board: someone glides along standing on a board, paddling on one side and then the other ----------
+     Comes in from the left, turns around near the middle and paddles back. Now and then they lose their balance, fall in
+     with a splash and finish the trip kneeling. */
+  function evPaddle(t, C, force) {
     var y0 = rnd(346, 372);
-    actor({ zone: "surf", layer: "sea", x: -30, y: y0, y0: y0, dir: 1, state: "ride", turnX: rnd(330, 500), wipe: Math.random() < 0.3, forced: force, sp: rnd(34, 46) + Math.min(14, C.wind * 0.4), ph: rnd(0, 6), board: pick(["#ff7f50", "#ffd36b", "#e8453c", "#f4f4f4", "#ff9ad5"]),
+    actor({ zone: "surf", layer: "sea", x: -34, y: y0, y0: y0, dir: 1, state: "ride", turnX: rnd(300, 490), wipe: Math.random() < 0.2, forced: force, sp: rnd(16, 22), ph: rnd(0, 6), board: pick(["#ffd36b", "#e8453c", "#f4f4f4", "#ff9ad5", "#9bff8a"]),
       step: function (a, t, dt) {
-        if (a.state === "ride") { a.x += a.dir * a.sp * dt; a.y = a.y0 + Math.sin(t * 1.4 + a.ph) * 5;
-          if (a.dir > 0 && a.x >= a.turnX) { if (a.wipe) { a.state = "wipe"; a.t0 = t; splash(a.x, a.y, 14); } else a.dir = -1; }
-          if (a.x < -44) return false; }
-        else if (a.state === "wipe") { if (t - a.t0 > 2.2) a.state = "paddle"; }
-        else { a.x -= 17 * dt; a.y = a.y0 + Math.sin(t * 2) * 1; if (a.x < -44) return false; }
+        if (!a.forced && (CTX.storm || CTX.L.d < 0.3) && a.dir > 0) a.dir = -1;                               // weather turned or night is falling: head back
+        if (a.state === "ride") { a.x += a.dir * a.sp * dt; a.y = a.y0 + Math.sin(t * 0.9 + a.ph) * 1.5;
+          if (a.dir > 0 && a.x >= a.turnX) { if (a.wipe) { a.state = "wipe"; a.t0 = t; splash(a.x, a.y - 4, 14); } else a.dir = -1; }
+          if (a.x < -48) return false; }
+        else if (a.state === "wipe") { if (t - a.t0 > 2.6) { a.state = "kneel"; a.dir = -1; } }
+        else { a.x -= 15 * dt; a.y = a.y0 + Math.sin(t * 0.9 + a.ph) * 1.5; if (a.x < -48) return false; }
       },
       drawSea: function (a, t) {
-        var x = a.x, y = a.y, d = a.dir, V = VARIANTS[a.v], i, wr = WEAR; WEAR = "d";
+        var x = a.x, y = a.y, d = a.dir, V = VARIANTS[a.v], wr = WEAR, i, side = Math.floor(t * 0.8 + a.ph) % 2 ? 1 : -1, dip = Math.abs(Math.sin(t * 2.5 + a.ph)); WEAR = "d";
+        var board = function (bx) { R(bx - 17, y, 34, 3, a.board); R(bx - 20, y + 1, 3, 2, a.board); R(bx + 17, y + 1, 3, 2, a.board); R(bx - 17, y + 3, 34, 1, "rgba(0,20,40,0.45)"); R(bx - 8, y + 1, 16, 1, "#2b2b33"); };
         if (a.state === "ride") {
-          R(x - d * 8 - 22, y - 7, 44, 1, "rgba(255,255,255,0.35)"); R(x - d * 10 - 14, y - 5, 28, 2, "rgba(255,255,255,0.55)");      // the lip of the wave behind the rider
-          for (i = 0; i < 5; i++) R(d > 0 ? x - 18 - i * 7 : x + 12 + i * 7, y + 1 + (i % 2), 6 - i, 1, "rgba(255,255,255," + (0.8 - i * 0.15).toFixed(2) + ")");   // wake
-          R(x - 13, y, 26, 3, a.board); R(d > 0 ? x + 13 : x - 16, y - 1, 3, 3, a.board); R(x - 13, y + 3, 26, 1, "rgba(0,20,40,0.45)"); R(x - 6, y + 1, 12, 1, "#2b2b33");
-          put(surfFrame(a.v, d), x, y);
+          for (i = 0; i < 4; i++) R(d > 0 ? x - 24 - i * 7 : x + 20 + i * 7, y + 2 + (i % 2), 5 - i, 1, "rgba(255,255,255," + (0.6 - i * 0.13).toFixed(2) + ")");   // a gentle wake
+          board(x); put(walkFrame(a.v, 0, d), x, y);
+          var px = x + d * (side > 0 ? 9 : -3), top = y - 46;                                                 // the paddle: shaft from the hands down to the water, blade dipping
+          for (i = 0; i < 6; i++) R(px + d * i * 1.2, top + i * 8, 2, 8, "#8a5a2b");
+          R(px + d * 7 - 1, y - 1 + Math.round(dip * 3), 4, 7, "#3b2314"); R(x + d * 5, y - 38, 6, 3, V.skin);
+          if (dip > 0.8) R(px + d * 8, y + 3, 6, 1, "rgba(255,255,255,0.7)");
         } else if (a.state === "wipe") {
-          var e = t - a.t0; R(x + 6 + e * 3, y + Math.round(Math.sin(t * 3)), 22, 2, a.board);
-          if (e > 1.1) putWater(walkFrame(a.v, 0, -1), x - 8, y + 3, 24);
-        } else {                                              // paddling home, lying on the board
-          var pd = Math.floor(t * 3) % 2;
-          R(x - 11, y, 22, 2, a.board); R(x - 13, y - 1, 2, 2, a.board); R(x - 6, y - 4, 13, 4, V.shirt); R(x + 7, y - 3, 5, 3, V.pants); R(x - 11, y - 6, 5, 5, V.skin); R(x - 11, y - 7, 5, 2, V.hair);
-          R(x - 4 + pd * 5, y + 1, 2, 3, V.skin); R(x + 12, y + 1, 5 - pd * 2, 1, "rgba(255,255,255,0.6)");
+          var e = t - a.t0; board(x + 8 + e * 2); if (e > 1.2) putWater(walkFrame(a.v, 0, -1), x - 12, y + 4, 24);
+        } else {                                                                                               // kneeling, paddling home
+          board(x); R(x - 5, y - 6, 10, 6, V.skin); R(x - 4, y - 20, 9, 14, SWIMS[a.v].style === 0 ? V.skin : SWIMS[a.v].c); R(x - 5, y - 30, 8, 8, V.skin); R(x - 6, y - 32, 10, 3, V.hair);
+          R(x - 12 + Math.round(dip * 3), y - 16, 2, 20, "#8a5a2b"); R(x - 13 + Math.round(dip * 3), y + 1, 4, 5, "#3b2314");
         }
         WEAR = wr;
       } });
@@ -538,6 +561,7 @@
   var TALK = ["smile", "sun", "drink", "note", "fish", "star", "smile", "excl"];
   function evMeet(t, C, force, kiss) {
     var tx = sandX(150, 520), ty = rnd(507, 526), v1 = Math.floor(Math.random() * VARIANTS.length), v2 = (v1 + 1 + Math.floor(Math.random() * (VARIANTS.length - 1))) % VARIANTS.length;
+    if (kiss) { v1 = pick(MEN); v2 = pick(WOMEN); if (Math.random() < 0.5) { var sw = v1; v1 = v2; v2 = sw; } }       // a couple is always a man and a woman
     var G = { here: 0, t0: 0, kiss: kiss, dur: rnd(8, 16), seed: Math.floor(rnd(0, 8)), tx: tx };
     for (var i = 0; i < 2; i++) actor({ zone: "sand", grp: G, i: i, v: i ? v2 : v1, x: -16 - i * 22, y: ty, tx: tx + (i ? -9 : 9), state: "in", forced: force,
       step: function (a, t, dt) {
@@ -568,7 +592,7 @@
           var sp = Math.floor(e / 0.8) % 2 ? a : b; sp.icon = "excl"; sp.bubbleUntil = t + 0.1; }
         else if (e < 3 + c.dur) { c.phase = 1; a.dir = 1; b.dir = -1; a.x = cx - 7 + Math.sin(t * 11) * 2; b.x = cx + 7 + Math.sin(t * 13 + 1) * 2; a.brawl = b.brawl = true; a.punch = Math.floor(t * 5) % 2; b.punch = 1 - a.punch; }
         else if (c.phase < 2) { c.phase = 2; c.t1 = t; a.brawl = b.brawl = false; a.x = cx - 12; b.x = cx + 12;
-          if (c.makeup) { a.icon = "smile"; b.icon = "heart"; a.bubbleUntil = b.bubbleUntil = t + 2.4; }
+          if (c.makeup) { a.icon = "smile"; b.icon = "smile"; a.bubbleUntil = b.bubbleUntil = t + 2.4; }
           else { c.loser = Math.random() < 0.5 ? a : b; c.loser.dizzy = true; c.loser.bubbleUntil = t + 9; } }
         else if (t - c.t1 > 2.6) {
           a.y = b.y = WALK_Y; a.state = b.state = "in";                                                   // back to their stools...
@@ -673,9 +697,10 @@
       if (f === 2) { Q(-8, -34, 3, 10, V.skin); Q(5, -34, 3, 10, V.skin); } else { Q(-7, -25, 2, 9, V.skin); Q(5, -25, 2, 9, V.skin); }
       if (f === 1) { Q(-5, -14, 3, 11, V.pants); Q(2, -14, 3, 12, V.pants); Q(-5, -3, 3, 2, "#2b1d14"); Q(2, -2, 3, 2, "#2b1d14"); }
       else { Q(-4, -14, 3, 12, V.pants); Q(1, -14, 3, 12, V.pants); Q(-4, -2, 3, 2, "#2b1d14"); Q(1, -2, 3, 2, "#2b1d14"); }
+      if (V.g) Q(-6, -34, 12, 12, V.hair);
     });
   }
-  var WATCH_X = [30, 56, 82, 108, 134, 196, 222, 248, 274, 300, 378, 404], LEAD = 26;      // free spots along the shore (clear of trunks, fire pit and chairs)
+  var WATCH_X = [30, 56, 82, 108, 134, 196, 222, 248, 274, 300, 326, 430], LEAD = 26;      // free spots along the shore (clear of trunks, the tent spot and the fire pit)      // free spots along the shore (clear of trunks, fire pit and chairs)
   function spectators(t, until, force) {
     var xs = WATCH_X.slice(), n = 5 + Math.floor(rnd(0, 4.99));
     for (var i = 0; i < n; i++) actor({ zone: "show", x: -16 - i * 14, y: WALK_Y + rnd(-4, 6), sx: xs.splice(Math.floor(Math.random() * xs.length), 1)[0], sy: 398 + Math.floor(rnd(0, 6)), state: "in", until: until + rnd(2, 8), forced: force, nextBubble: t + LEAD + rnd(2, 20), nextCheer: t + LEAD + rnd(3, 14), cheerUntil: 0,
@@ -697,7 +722,75 @@
         if (w && t < a.bubbleUntil) bubble(a.x + 10, a.y - 68, a.icon);
       } });
   }
+  /* ---------- bicycles: one or two riders cross the beach ---------- */
+  function wheel(cx, cy, sp) {
+    var c = "#2b2b33"; R(cx - 4, cy - 7, 8, 2, c); R(cx - 4, cy + 5, 8, 2, c); R(cx - 7, cy - 4, 2, 8, c); R(cx + 5, cy - 4, 2, 8, c); R(cx - 6, cy - 6, 2, 2, c); R(cx + 4, cy - 6, 2, 2, c); R(cx - 6, cy + 4, 2, 2, c); R(cx + 4, cy + 4, 2, 2, c);
+    if (sp) R(cx, cy - 5, 1, 10, "#8a8a96"); else R(cx - 5, cy, 10, 1, "#8a8a96"); R(cx - 1, cy - 1, 2, 2, "#c8ccd8");
+  }
+  function evBike(t, C, force) {
+    var d = Math.random() < 0.5 ? 1 : -1, n = Math.random() < 0.4 ? 2 : 1, y = rnd(512, 524);
+    for (var i = 0; i < n; i++) actor({ zone: "path", x: d > 0 ? -22 - i * 46 : 982 + i * 46, y: y + i * 6, dir: d, sp: rnd(70, 84) - i * 0, col: pick(["#e8453c", "#2bb3a9", "#ffd36b", "#5ea8ff", "#ff9ad5"]), bell: t + rnd(2, 9),
+      step: function (a, t, dt) { a.x += a.dir * a.sp * dt; a.walk += dt * 9; return a.x > -90 && a.x < 1050; },
+      draw: function (a, t) {
+        var x = a.x, y = a.y, d = a.dir, V = VARIANTS[a.v], f = Math.floor(a.walk) % 2, leg = WEAR === "d" ? V.skin : V.pants, c = walkFrame(a.v, 0, d), top = 42;
+        wheel(x - 12, y - 7, f); wheel(x + 12, y - 7, f);
+        R(x - 12, y - 9, 12, 2, a.col); R(x - 2, y - 9, 2, 2, a.col); for (var k = 0; k < 6; k++) { R(x - 11 + k * 2 * 1, y - 10 - k * 2, 3, 2, a.col); R(x + d * 12 - d * k * 1.2 - 1, y - 9 - k * 2.4, 2, 3, a.col); }
+        R(x - 8, y - 22, 16, 2, a.col); R(x - d * 8 - 4, y - 25, 8, 3, "#2b1d14"); R(x + d * 7, y - 30, 2, 9, "#8a8a96"); R(x + d * 6 - 1, y - 31, 5, 2, "#2b2b33");       // top tube, saddle, stem and bars
+        R(x - d * 3 - 1, y - 24, 3, 9 + f * 4, leg); R(x - d * 1 + 1, y - 24, 3, 13 - f * 4, leg); R(x - 4, y - 12 + f * 3, 8, 2, "#555555");                               // legs on the pedals
+        P.ctx().drawImage(c, 0, 0, c.width, top, Math.round(x - d * 5 - c.ox), Math.round(y - 25 - top), c.width, top);                                                      // head and torso, seated
+        R(d > 0 ? x - 1 : x - 8, y - 44, 9, 3, V.skin);                                                                                                                      // arms to the bars
+        if (CTX && CTX.L.d < 0.3) { R(x + d * 9, y - 28, 3, 3, "#fff2cc"); }
+        if (t > a.bell && t < a.bell + 1.2) bubble(x + 4, y - 74, "note");
+      } });
+  }
+
+  /* ---------- camping: some nights a few friends pitch a tent on the upper beach, sleep in it and pack up at dawn ----------
+     One controller actor owns the tent and its people. Roughly one night in three (by date), starting between 21:30 and
+     midnight; it stays through the hours when the bar is closed and nothing else happens. */
+  function campNight(C) { var h = Math.imul((C.month * 31 + C.dom) ^ 0x5bd1e995, 2654435761) >>> 0; h ^= h >>> 14; return h % 3 === 0; }
+  var TENT = { x: 384, y: 436 }, camp = null;                // between the right palm and the beach chairs, clear of the now-playing block
+  function drawTent(k, lit) {                              // k = 0..1 how far it is pitched
+    var x = TENT.x, y = TENT.y, H = Math.round(36 * k), r, w;
+    if (H < 3) { R(x - 22, y - 3, 44, 3, "#ff7f50"); return; }
+    for (r = 0; r <= H; r++) { w = Math.round(26 * r / H); R(x - w, y - H + r, w, 1, "#ff7f50"); R(x, y - H + r, w, 1, "#e0633a"); }
+    R(x - 1, y - H - 2, 2, H + 2, "#f4e4b8");                                                                // ridge seam and pole tip
+    if (k >= 1) { for (r = 0; r < 20; r++) { w = Math.round(7 * r / 20); R(x - w, y - 20 + r, w * 2, 1, lit ? "#ffd98a" : "#3b2314"); }               // the door
+      R(x - 34, y - 1, 3, 2, "#8a8a96"); R(x + 32, y - 1, 3, 2, "#8a8a96"); for (r = 0; r < 5; r++) { R(x - 26 - r * 2, y - 8 + r * 2, 1, 1, "#f4f4f4"); R(x + 26 + r * 2, y - 8 + r * 2, 1, 1, "#f4f4f4"); } }
+  }
+  function evCamp(t, C, force) {
+    var n = 2 + Math.floor(rnd(0, 1.99)), ppl = [];
+    for (var i = 0; i < n; i++) ppl.push({ v: Math.floor(Math.random() * VARIANTS.length), x: -16 - i * 20, y: WALK_Y, sx: [360, 408, 384][i], sy: [452, 452, 460][i], dir: 1, walk: 0, st: "in", at: 0 });
+    camp = actor({ zone: "camp", x: TENT.x, y: TENT.y, state: "arrive", t0: t, k: 0, lamp: false, ppl: ppl, forced: force, hang: rnd(25, 45), zz: 0,
+      step: function (c, t, dt) {
+        var i, p, all = true, C = CTX, e = t - c.t0;
+        if (c.state === "arrive") { for (i = 0; i < c.ppl.length; i++) { p = c.ppl[i]; if (!go(p, dt, p.sx, p.sy)) all = false; } if (all) { c.state = "pitch"; c.t0 = t; } }
+        else if (c.state === "pitch") { c.k = Math.min(1, e / 8); for (i = 0; i < c.ppl.length; i++) c.ppl[i].dir = c.ppl[i].sx < TENT.x ? 1 : -1; if (e > 9) { c.state = "hang"; c.t0 = t; c.lamp = true; } }
+        else if (c.state === "hang") { if (e > c.hang) { c.state = "enter"; c.t0 = t; } }
+        else if (c.state === "enter") { for (i = 0; i < c.ppl.length; i++) { p = c.ppl[i]; if (p.st === "gone") continue; all = false; if (e > i * 2.2 && go(p, dt, TENT.x, TENT.y + 2)) p.st = "gone"; } if (all) { c.state = "sleep"; c.t0 = t; } }
+        else if (c.state === "sleep") {
+          if (e > 150) c.lamp = false;                                                                        // lights out after a while
+          if (t > c.zz) c.zz = t + rnd(7, 14);
+          if (c.forced ? e > 45 : (C.L.d > 0.2 && C.h >= 5 && C.h < 14 && !C.wet) || e > 12 * 3600) { c.state = "wake"; c.t0 = t; c.lamp = false; for (i = 0; i < c.ppl.length; i++) { p = c.ppl[i]; p.st = "in"; p.x = TENT.x; p.y = TENT.y + 2; } }
+        }
+        else if (c.state === "wake") { for (i = 0; i < c.ppl.length; i++) { p = c.ppl[i]; if (e > i * 2 && !go(p, dt, p.sx, p.sy)) all = false; if (e <= i * 2) all = false; } if (all && e > c.ppl.length * 2 + 5) { c.state = "pack"; c.t0 = t; } }
+        else if (c.state === "pack") { c.k = Math.max(0, 1 - e / 5); if (e > 6) { c.state = "leave"; } }
+        else { for (i = 0; i < c.ppl.length; i++) if (!go(c.ppl[i], dt, -30 - i * 16, WALK_Y)) all = false; if (all) { camp = null; return false; } }
+      },
+      draw: function (c, t) {
+        var i, p, s = c.state;
+        if (s !== "arrive" && s !== "leave") drawTent(c.k, c.lamp);
+        for (i = 0; i < c.ppl.length; i++) { p = c.ppl[i]; if (p.st === "gone" || s === "sleep") continue; if (s === "wake" && t - c.t0 <= i * 2) continue;
+          if (s === "hang") { put(groundSitFrame(p.v, p.dir, 0), p.x, p.y); }
+          else if (s === "wake" && p.x === p.sx && p.y === p.sy) put(frontFrame(p.v, Math.floor(t * 3) % 2), p.x, p.y);               // a good stretch
+          else if (s === "pitch" || s === "pack") put(walkFrame(p.v, Math.floor(t * 3 + i) % 2, p.dir), p.x, p.y);
+          else put(walkFrame(p.v, Math.floor(p.walk) % 2, p.dir), p.x, p.y); }
+        if (s === "hang") { R(TENT.x - 3, TENT.y + 4, 6, 8, "#3b3b46"); R(TENT.x - 2, TENT.y + 6, 4, 4, "#ffd36b"); if (Math.floor(t / 5) % 2) bubble(c.ppl[0].x + 8, c.ppl[0].y - 50, Math.floor(t / 10) % 2 ? "star" : "note"); }
+        if (s === "sleep" && t > c.zz - 3 && t < c.zz) bubble(TENT.x + 18, TENT.y - 40, "zzz");
+      } });
+  }
+
   var FWC = ["255,211,107", "255,94,122", "94,242,255", "155,255,138", "196,162,255", "255,157,59"];
+  function fx(type, data) { if (!warming && global.Ambient && global.Ambient.onFx) { try { global.Ambient.onFx(type, data); } catch (e) {} } }   // hue.js listens: the room follows the show
   function evFireworks(t, C, force) {
     var dur = rnd(60, 95);
     spectators(t, t + LEAD + dur, force);
@@ -706,9 +799,10 @@
         var i, k, r, s, e = t - a.t0, on = e >= 0 && e < a.dur && (a.forced || !CTX.wet), wait = e < 0 && (a.forced || !CTX.wet);
         if (on && t > a.next && a.sparks.length < 120) { a.next = t + (e > a.dur - 7 ? rnd(0.2, 0.45) : rnd(0.5, 1.6)); a.rockets.push({ x: rnd(60, 600), y: HOR_Y - 2, ty: rnd(46, 150), vy: -rnd(110, 140), c: pick(FWC) }); }
         for (i = a.rockets.length - 1; i >= 0; i--) { r = a.rockets[i]; r.y += r.vy * dt;
-          if (r.y <= r.ty) { for (k = 0; k < 24; k++) { var an = k / 24 * 6.283, sp = k % 2 ? rnd(40, 58) : rnd(20, 30); a.sparks.push({ x: r.x, y: r.y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, life: rnd(1.1, 1.7), c: k % 3 ? r.c : "255,255,255" }); } a.rockets.splice(i, 1); } }
+          if (r.y <= r.ty) { for (k = 0; k < 24; k++) { var an = k / 24 * 6.283, sp = k % 2 ? rnd(40, 58) : rnd(20, 30); a.sparks.push({ x: r.x, y: r.y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, life: rnd(1.1, 1.7), c: k % 3 ? r.c : "255,255,255" }); } a.rockets.splice(i, 1); fx("burst", r.c); } }
         for (i = a.sparks.length - 1; i >= 0; i--) { s = a.sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 24 * dt; s.vx *= 1 - dt * 0.8; s.life -= dt; if (s.life <= 0) a.sparks.splice(i, 1); }
-        if (!on && !wait && !a.rockets.length && !a.sparks.length) return false;
+        if (on && !a.started) { a.started = true; fx("showStart"); }
+        if (!on && !wait && !a.rockets.length && !a.sparks.length) { if (a.started) fx("showEnd"); return false; }
       },
       drawSky: function (a) {
         var i, r, s;
@@ -717,7 +811,7 @@
       } });
   }
   function evTurtle(t, C, force) {
-    actor({ zone: "sand", x: rnd(44, 124), y: SHORE_Y + 3, ty: rnd(430, 446), state: "up", forced: force,
+    actor({ zone: "sand", x: rnd(40, 76), y: SHORE_Y + 3, ty: rnd(430, 446), state: "up", forced: force,
       step: function (a, t, dt) {
         if (a.state === "up") { if (go(a, dt, a.x, a.ty, 5)) { a.state = "nest"; a.t0 = t; } }
         else if (a.state === "nest") { if (t - a.t0 > 24) a.state = "down"; }
@@ -731,6 +825,191 @@
       } });
   }
 
+  /* ---------- 10. carne asada: someone lights the grill beside the bar and cooks for a few friends ----------
+     They come in from the right edge (the grill is right there). The cook wears an apron and works the tongs; the others
+     stand around with a drink, chat, and get served now and then. The grill only burns while this runs. */
+  var GRILL_SPOTS = [[888, 524, 1], [866, 514, 1], [950, 524, -1], [902, 534, 1]];
+  function evGrill(t, C, force) {
+    var n = 2 + Math.floor(rnd(0, C.weekend ? 2.99 : 1.99)), G = { t0: t, lit: false, stay: rnd(80, 160), done: false, cookAt: 0, serve: -1, serveUntil: 0, nextServe: 0, n: n, forced: force };
+    grill = G;
+    actor({ zone: "grill", grp: G, x: 978, y: 511, state: "in", v: pick(MEN),
+      step: function (a, t, dt) {
+        var G = a.grp, C = CTX;
+        if (a.state === "in") { if (go(a, dt, 913, 511)) { a.state = "cook"; a.dir = 1; G.lit = true; G.t0 = t; G.cookAt = t; G.nextServe = t + rnd(14, 22); } }
+        else if (a.state === "cook") {
+          if (t - G.cookAt > G.stay || C.closing || (!G.forced && C.wet)) { a.state = "out"; G.lit = false; G.done = true; return; }
+          if (t > G.nextServe) { G.serve = Math.floor(Math.random() * G.n); G.serveUntil = t + 3; G.nextServe = t + rnd(16, 28); }
+          say(a, t, ["meat", "smile", "note", "meat"], 12);
+        }
+        else if (go(a, dt, 992, 511)) { if (grill === a.grp) grill = null; return false; }
+      },
+      draw: function (a, t) {
+        if (a.state !== "cook") { walker(a); return; }
+        var V = VARIANTS[a.v], G = a.grp, up = t < G.serveUntil ? 6 : Math.round(Math.abs(Math.sin(t * 2.2)) * 2);
+        put(walkFrame(a.v, 0, 1), a.x, a.y);
+        R(a.x - 6, a.y - 38, 12, 18, "#f4f4f4"); R(a.x - 3, a.y - 41, 6, 3, "#f4f4f4"); R(a.x - 4, a.y - 30, 8, 1, "#c0392b");          // apron
+        if (!V.hat) { R(a.x - 6, a.y - 61, 12, 5, "#f4f4f4"); R(a.x - 7, a.y - 65, 14, 5, "#ffffff"); }                                   // chef's hat
+        R(a.x + 6, a.y - 30 - up, 9, 3, V.skin); R(a.x + 14, a.y - 29 - up, 8, 1, "#c8ccd8"); R(a.x + 14, a.y - 27 - up, 8, 1, "#c8ccd8"); // arm and tongs over the grate
+        if (t < G.serveUntil) R(a.x + 20, a.y - 31 - up, 4, 3, "#8a4a2b");                                                               // a piece held up for whoever is next
+        if (t < a.bubbleUntil) bubble(a.x - 4, a.y - 74, a.icon);
+      } });
+    for (var i = 0; i < n; i++) actor({ zone: "grill", grp: G, i: i, spot: GRILL_SPOTS[i], x: 996 + i * 18, y: GRILL_SPOTS[i][1], state: "in", nextBubble: t + rnd(12, 26),
+      step: function (a, t, dt) {
+        var G = a.grp;
+        if (a.state === "in") { if (go(a, dt, a.spot[0], a.spot[1])) { a.state = "hang"; a.dir = a.spot[2]; } }
+        else if (a.state === "hang") { if (G.done) { a.state = "out"; return; } if (G.serve === a.i && t < G.serveUntil) { a.icon = "meat"; a.bubbleUntil = G.serveUntil + 1.5; a.nextBubble = t + rnd(8, 16); } else say(a, t, ["drink", "smile", "note", "sun", "heart", "meat"], 11); }
+        else if (go(a, dt, 992 + a.i * 4, a.y)) return false;
+      },
+      draw: function (a, t) {
+        if (a.state !== "hang") { walker(a); return; }
+        put(walkFrame(a.v, 0, a.dir), a.x, a.y);
+        R(a.x + a.dir * 8 - 1, a.y - 33, 3, 8, "#c98b2a"); R(a.x + a.dir * 8 - 1, a.y - 36, 2, 3, "#e6c87a");                           // a cold one in hand
+        if (t < a.bubbleUntil) bubble(a.x + a.dir * 4, a.y - 72, a.icon);
+      } });
+  }
+
+  /* ---------- 11. ocurrencias: small random acts, a different set every day ----------
+     Twelve little things a sim may suddenly do. Each date picks four of them (seeded by the date, so the whole day is
+     consistent and tomorrow is different); the first one is the day's star and comes up about twice as often.
+     One act at a time (zone "act"). The dev overlay can fire any of them, today's or not. */
+  var ACTS = ["baile", "rueda", "resbalon", "sombrero", "castillo", "malabares", "guitarra", "saludo", "cangrejo", "siesta", "volibol"];   // (yoga is a regular morning class since v0.5.1)
+  var actsKey = "", actsToday = {}, actsList = [], castles = [];
+  function todaysActs(S) {
+    var key = S.year + "-" + S.month + "-" + S.day; if (key === actsKey) return actsToday;
+    var seed = Math.imul((S.year * 372 + S.month * 31 + S.day) ^ 0x9E3779B9, 2654435761) >>> 0; seed ^= seed >>> 15; seed = Math.imul(seed, 2246822519) >>> 0; seed ^= seed >>> 13;   // scramble, so consecutive dates give unrelated picks
+    var pool = ACTS.slice(), i, j, x;
+    function rand() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    for (i = 0; i < 5; i++) rand();
+    for (i = pool.length - 1; i > 0; i--) { j = Math.floor(rand() * (i + 1)); x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
+    actsKey = key; actsList = pool.slice(0, 4); actsToday = {}; for (i = 0; i < 4; i++) actsToday[actsList[i]] = i === 0 ? 2 : 1;
+    return actsToday;
+  }
+  function frontFrame(v, wave) {                          // facing us, one arm up (wave 0/1 moves the hand)
+    var V = look(v);
+    return frame("o" + v + wave, 30, 48, 15, 46, function (Q) {
+      Q(-4, -34, 8, 8, V.skin); Q(-5, -36, 10, 3, V.hair); Q(-2, -31, 1, 1, "#2b1d14"); Q(1, -31, 1, 1, "#2b1d14"); Q(-2, -28, 4, 1, "#a05a3a");
+      if (V.hat) { Q(-6, -38, 12, 2, V.hat); Q(-4, -41, 8, 3, V.hat); }
+      Q(-5, -26, 10, 12, V.shirt); Q(-7, -25, 3, 9, V.skin);
+      Q(4, -30, 3, 6, V.skin); Q(wave ? 7 : 5, -38, 3, 9, V.skin); Q(wave ? 7 : 5, -41, 4, 4, V.skin);
+      Q(-4, -14, 3, 12, V.pants); Q(1, -14, 3, 12, V.pants); Q(-5, -2, 4, 2, "#2b1d14"); Q(1, -2, 4, 2, "#2b1d14");
+      if (V.g) { Q(-6, -34, 2, 12, V.hair); Q(4, -34, 2, 12, V.hair); }
+    });
+  }
+  /* shared skeleton: walk in from the left to (tx, ty), do the act for `stay` seconds, walk out. o.act(a, t) draws the act. */
+  function performer(t, o) {
+    o.zone = "act"; o.x = o.x != null ? o.x : -16; o.y = o.y != null ? o.y : WALK_Y; o.state = "in"; o.nextBubble = t + rnd(3, 8);
+    o.step = function (a, t, dt) {
+      if (a.state === "in") { if (go(a, dt, a.tx, a.ty)) { a.state = "act"; a.t0 = t; if (a.begin) a.begin(a, t); } }
+      else if (a.state === "act") { if (t - a.t0 > a.stay || CTX.closing || (!a.forced && CTX.wet)) { a.state = "out"; if (a.end) a.end(a, t); } else if (a.tick) a.tick(a, t, dt); }
+      else if (go(a, dt, a.exitX != null ? a.exitX : -26, WALK_Y)) return false;
+    };
+    o.draw = function (a, t) { if (a.state === "act") a.act(a, t); else walker(a); if (t < (a.bubbleUntil || 0)) bubble(a.x + 8, a.y - 72, a.icon); };
+    return actor(o);
+  }
+  function drawCastle(x, y, k) {                          // k = 0..1 how much of it is built
+    var c = "#e4cf98", d = "#c9b27a";
+    R(x - 11, y - 5, 22, 6, c); R(x - 11, y, 22, 1, d);
+    if (k > 0.3) { R(x - 11, y - 12, 6, 7, c); R(x + 5, y - 12, 6, 7, c); R(x - 11, y - 14, 2, 2, c); R(x - 7, y - 14, 2, 2, c); R(x + 5, y - 14, 2, 2, c); R(x + 9, y - 14, 2, 2, c); }
+    if (k > 0.6) { R(x - 4, y - 17, 8, 12, c); R(x - 4, y - 19, 2, 2, c); R(x + 2, y - 19, 2, 2, c); R(x - 1, y - 7, 3, 4, d); }
+    if (k >= 1) { R(x, y - 27, 1, 9, "#5a3a1a"); R(x + 1, y - 27, 5, 3, "#e8453c"); }
+  }
+  /* morning yoga class: an instructor in front and three to five people on mats behind, all facing the sea and moving together */
+  function evYoga(t, C, force) {
+    var n = 3 + Math.floor(rnd(0, 2.99)), x0 = rnd(300, 336), stay = rnd(70, 120), mats = ["#c4a2ff", "#2bb3a9", "#ff9ad5", "#ffd36b", "#5ea8ff", "#ff7f50"];
+    for (var i = 0; i <= n; i++) { var lead = i === 0, col = (i - 1) % 3, row = Math.floor((i - 1) / 3);
+      performer(t, { v: lead ? pick(WOMEN) : undefined, x: -16 - i * 18, tx: lead ? x0 + 66 : x0 + col * 44 + row * 22, ty: lead ? 503 : 519 + row * 10, stay: stay, forced: force, mat: mats[i % mats.length], lead: lead,
+        tick: function (a, t) { if (a.lead) say(a, t, ["sun", "smile", "heart"], 12); },
+        act: function (a, t) { var p = Math.floor(t / 4.5) % 4, V = VARIANTS[a.v];                                  // the whole class shares the clock, so the poses are in step
+          R(a.x - 14, a.y - 1, 28, 3, a.mat);
+          if (p === 3) { put(groundSitFrame(a.v, 1, 1), a.x, a.y); return; }                                          // seated breathing
+          put(backFrame(a.v, p === 1 ? 2 : 0, false), a.x, a.y);
+          if (p === 2) { R(a.x - 14, a.y - 39, 7, 3, V.skin); R(a.x + 7, a.y - 39, 7, 3, V.skin); } } }); }                // arms out to the sides
+  }
+  var ACT = {
+    baile: function (t, C, f) {                           // one to three break into a dance
+      var n = 1 + Math.floor(rnd(0, 2.99)), x0 = sandX(170, 470), y0 = rnd(508, 524), stay = rnd(20, 40);
+      for (var i = 0; i < n; i++) performer(t, { x: -16 - i * 20, tx: x0 + i * 24, ty: y0 + (i % 2) * 5, stay: stay, forced: f, ph: i * 1.3,
+        tick: function (a, t) { say(a, t, ["note", "note", "heart", "star"], 5); },
+        act: function (a, t) { var V = VARIANTS[a.v], b = Math.floor(t * 4 + a.ph) % 2, d = Math.floor(t * 1.2 + a.ph) % 2 ? 1 : -1, y = a.y - Math.round(Math.abs(Math.sin(t * 6 + a.ph)) * 3);
+          put(walkFrame(a.v, b, d), a.x, y); R(a.x - 11, y - 52 + b * 8, 3, 10, V.skin); R(a.x + 8, y - 44 - b * 8, 3, 10, V.skin); } });
+    },
+    rueda: function (t, C, f) {                           // cartwheels across the sand
+      performer(t, { tx: rnd(300, 340), ty: rnd(510, 524), stay: 5.2, forced: f, x1: 0,
+        begin: function (a) { a.x1 = a.x; },
+        tick: function (a, t) { a.x = a.x1 + (t - a.t0) * 30; },
+        end: function (a, t) { a.icon = "star"; a.bubbleUntil = t + 2.5; },
+        act: function (a, t) { var g = P.ctx(), c = walkFrame(a.v, 0, 1), k = Math.floor((t - a.t0) * 5.4) % 8; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(a.x), Math.round(a.y - 30)); g.rotate(k * Math.PI / 4); g.drawImage(c, -c.ox, -c.oy + 30); g.restore(); } });
+    },
+    resbalon: function (t, C, f) {                        // slips on a banana peel, sees stars, gets up
+      var tx = sandX(180, 480), ty = rnd(510, 524);
+      performer(t, { tx: tx, ty: ty, stay: 4.5, forced: f,
+        end: function (a, t) { a.icon = "excl"; a.bubbleUntil = t + 2; },
+        act: function (a, t) { var e = t - a.t0; put(lieFrame(a.v, 0), a.x + 6, a.y); R(a.x + 26, a.y - 3, 5, 2, "#ffd36b"); R(a.x + 25, a.y - 1, 2, 2, "#ffd36b"); R(a.x + 30, a.y - 1, 2, 2, "#ffd36b");
+          for (var i = 0; i < 3; i++) { var an = e * 4 + i * 2.1, sx = a.x - 14 + Math.cos(an) * 9, sy = a.y - 22 + Math.sin(an) * 3; R(sx - 2, sy, 5, 1, "#ffd36b"); R(sx, sy - 2, 1, 5, "#ffd36b"); } } });
+    },
+    sombrero: function (t, C, f) {                        // the wind takes his hat and he runs after it
+      var hat = function (x, y) { R(x - 9, y, 18, 3, "#e6c87a"); R(x - 6, y - 5, 12, 5, "#e6c87a"); R(x - 6, y - 1, 12, 1, "#c0392b"); };
+      performer(t, { v: pick(MEN), tx: rnd(300, 330), ty: rnd(510, 524), stay: 9, forced: f, hx: 0, hy: 0, got: false, hat: hat, x1: 0, stopX: rnd(470, 520),
+        begin: function (a, t) { a.hx = a.x; a.x1 = a.x; a.icon = "excl"; a.bubbleUntil = t + 2; },
+        tick: function (a, t, dt) { var e = t - a.t0;
+          if (!a.got) { a.hx = Math.min(a.stopX, a.x1 + e * 62); a.hy = a.hx < a.stopX ? Math.abs(Math.sin(e * 5)) * 16 : 0; if (e > 0.8) { a.x = Math.min(a.hx - 6, a.x + 50 * dt); a.walk += dt * 12; a.dir = 1; } if (a.hx >= a.stopX && a.x >= a.hx - 8) { a.got = true; a.icon = "smile"; a.bubbleUntil = t + 2; a.stay = e + 1.5; } } },
+        act: function (a, t) { put(walkFrame(a.v, a.got ? 0 : Math.floor(a.walk) % 2, 1), a.x, a.y); if (a.got) a.hat(a.x, a.y - 58); else a.hat(a.hx, a.y - 6 - a.hy); },
+        end: function (a) { a.keep = true; } });
+      var me = agents[agents.length - 1], base = me.draw; me.draw = function (a, t) { base(a, t); if (a.state === "in" || (a.state === "out" && a.keep)) a.hat(a.x, a.y - 58 - 0); };
+    },
+    castillo: function (t, C, f) {                        // builds a sandcastle that stays for a while
+      performer(t, { tx: sandX(180, 470), ty: rnd(506, 522), stay: rnd(28, 40), forced: f,
+        begin: function (a) { a.dir = 1; },
+        end: function (a, t) { if (castles.length > 1) castles.shift(); castles.push({ x: a.x + 24, y: a.y, until: t + rnd(360, 600) }); a.icon = "star"; a.bubbleUntil = t + 2.5; },
+        act: function (a, t) { var k = (t - a.t0) / (a.stay - 3), pat = Math.floor(t * 3) % 2; put(groundSitFrame(a.v, 1, 0), a.x, a.y); drawCastle(a.x + 24, a.y, Math.min(1, k)); if (pat) R(a.x + 16, a.y - 22, 3, 3, "#e4cf98"); } });
+    },
+    malabares: function (t, C, f) {                       // juggles three balls
+      performer(t, { tx: sandX(180, 470), ty: rnd(508, 524), stay: rnd(22, 36), forced: f,
+        tick: function (a, t) { say(a, t, ["star", "smile", "excl"], 9); },
+        act: function (a, t) { var cols = ["#e8453c", "#ffd36b", "#5ea8ff"]; put(frontFrame(a.v, Math.floor(t * 4) % 2), a.x, a.y);
+          for (var i = 0; i < 3; i++) { var ph = (t * 1.5 + i / 3) % 1; R(a.x - 9 + 18 * ph, a.y - 50 - Math.sin(ph * Math.PI) * 24, 3, 3, cols[i]); } } });
+    },
+    guitarra: function (t, C, f) {                        // sits down with a guitar
+      performer(t, { tx: sandX(180, 470), ty: rnd(508, 524), stay: rnd(40, 75), forced: f, nextBubble: 0,
+        begin: function (a) { a.dir = 1; },
+        tick: function (a, t) { say(a, t, ["note", "note", "note", "heart"], 3.5); },
+        act: function (a, t) { var s = Math.floor(t * 5) % 2; put(groundSitFrame(a.v, 1, 0), a.x, a.y); R(a.x + 2, a.y - 20, 11, 9, "#c98b4a"); R(a.x + 4, a.y - 18, 5, 5, "#5a3416"); R(a.x + 12, a.y - 19 - 1, 14, 2, "#6b4a22"); R(a.x + 25, a.y - 22, 3, 5, "#3b2314"); R(a.x + 6, a.y - 17 + s, 3, 3, VARIANTS[a.v].skin); } });
+    },
+    saludo: function (t, C, f) {                          // stops, turns to the living room and waves
+      performer(t, { tx: rnd(330, 480), ty: rnd(516, 528), stay: rnd(6, 9), forced: f,
+        begin: function (a, t) { a.icon = pick(["smile", "heart", "sun"]); a.bubbleUntil = t + 4; a.nextBubble = t + 99; },
+        act: function (a, t) { put(frontFrame(a.v, Math.floor(t * 5) % 2), a.x, a.y); } });
+    },
+    cangrejo: function (t, C, f) {                        // runs for it with a crab on his heels
+      var y = rnd(512, 526);
+      actor({ zone: "act", x: -16, y: y, dir: 1, forced: f, crabX: -70,
+        step: function (a, t, dt) { a.x += 64 * dt; a.walk += dt * 15; a.crabX += (a.x < 520 ? 60 : 22) * dt; return a.crabX < 990; },
+        draw: function (a, t) { var cx = a.crabX, cy = a.y + 2, l = Math.floor(t * 10) % 2;
+          if (a.x < 990) { put(walkFrame(a.v, Math.floor(a.walk) % 2, 1), a.x, a.y - Math.floor(a.walk) % 2); R(a.x - 11, a.y - 50, 3, 9, VARIANTS[a.v].skin); R(a.x + 8, a.y - 50, 3, 9, VARIANTS[a.v].skin); if (Math.floor(t * 2) % 2) bubble(a.x + 8, a.y - 72, "excl"); }
+          R(cx - 6, cy - 5, 12, 5, "#e8532f"); R(cx - 4, cy - 7, 8, 2, "#f06a45"); R(cx - 5, cy - 9, 2, 2, "#2b1d14"); R(cx + 3, cy - 9, 2, 2, "#2b1d14"); R(cx + 7, cy - 9 + l, 5, 4, "#e8532f"); R(cx - 12, cy - 7 - l, 5, 4, "#e8532f");
+          for (var i = 0; i < 3; i++) { R(cx - 9 - i, cy + (i + l) % 2, 3, 1, "#c9411f"); R(cx + 7 + i, cy + (i + l + 1) % 2, 3, 1, "#c9411f"); } } });
+    },
+    siesta: function (t, C, f) {                          // spreads a towel and falls asleep
+      performer(t, { tx: sandX(180, 470), ty: rnd(508, 524), stay: rnd(50, 90), forced: f, towel: pick(["#5ea8ff", "#ff7f50", "#2bb3a9"]),
+        tick: function (a, t) { say(a, t, ["zzz", "zzz", "sun"], 6); },
+        act: function (a) { for (var i = 0; i < 8; i++) R(a.x - 26 + i * 7, a.y - 3, 7, 5, i % 2 ? a.towel : "#f4f4f4"); put(lieFrame(a.v, 1), a.x + 4, a.y - 2); } });
+    },
+    volibol: function (t, C, f) {                         // two of them keep a ball in the air
+      var x0 = sandX(170, 400), y0 = rnd(510, 522), stay = rnd(30, 50), G = { t0: 0, here: 0 };
+      for (var i = 0; i < 2; i++) performer(t, { i: i, grp: G, x: -16 - i * 22, tx: x0 + (i ? 0 : 76), ty: y0, stay: stay + 4, forced: f,
+        begin: function (a, t) { a.dir = a.i ? 1 : -1; if (++a.grp.here === 2) a.grp.t0 = t; },
+        act: function (a, t) { var G = a.grp, V = VARIANTS[a.v], e = t - G.t0, ph = (e * 0.8) % 2, k = ph < 1 ? ph : 2 - ph, mine = a.i ? k < 0.15 : k > 0.85;      // k: 0 at the left player, 1 at the right one
+          put(walkFrame(a.v, 0, a.dir), a.x, a.y - (mine && G.here === 2 ? 3 : 0));
+          if (mine && G.here === 2) { R(a.x - 9, a.y - 56, 3, 12, V.skin); R(a.x + 6, a.y - 56, 3, 12, V.skin); }
+          if (a.i && G.here === 2) { var bx = a.x + k * 76, by = a.y - 56 - Math.sin(k * Math.PI) * 40; R(bx - 3, by - 3, 7, 7, "#ffffff"); R(bx - 4, by - 2, 9, 5, "#ffffff"); R(bx - 1, by - 3, 2, 7, "#5ea8ff"); R(bx - 4, by, 9, 1, "#ffd36b"); } } });
+    }
+  };
+  var ACT_OK = {                                           // when each act makes sense
+    siesta: function (C) { return C.L.d > 0.6 && C.h >= 11.5 && C.h < 17.5; },
+    volibol: function (C) { return C.L.d > 0.5; }, castillo: function (C) { return C.L.d > 0.5; }, rueda: function (C) { return C.L.d > 0.3; },
+    sombrero: function (C) { return C.L.d > 0.3 && C.wind >= 6; }, guitarra: function (C) { return C.h >= 16 || C.h < 2; }
+  };
+
   /* ---------- the director: what can happen now, and how likely ----------
      w(C) = weight in the current context (0 = cannot happen), cd = seconds before the same event may repeat. */
   var EVENTS = {
@@ -738,11 +1017,15 @@
     fogata:    { zone: "fire",    cd: 300, go: evBonfire,  w: function (C) { return C.fire && !C.closing ? (C.weekend || C.fiesta ? 2.6 : 1.7) * (C.fullMoon ? 1.4 : 1) : 0; } },
     nadar:     { zone: "swim",    cd: 200, go: evSwim,     w: function (C) { return C.L.d > 0.45 && !C.wet && !C.storm && C.wind < 32 && !C.closing ? 1.4 * (C.temp >= 30 ? 1.6 : (C.temp < 24 ? 0.4 : 1)) * (C.weekend ? 1.4 : 1) : 0; } },
     chapuzon:  { zone: "swim",    cd: 900, go: function (t, C, f) { return evSwim(t, C, f, true); }, w: function (C) { return C.L.d > 0.6 && !C.wet && !C.storm && C.wind < 28 && C.h >= 10 && C.h < 17.5 ? (C.weekend || C.temp >= 30 ? 0.4 : 0.08) : 0; } },
-    surf:      { zone: "surf",    cd: 150, go: evSurf,     w: function (C) { return C.L.d > 0.45 && !C.storm && C.rain < 0.5 && !C.closing ? 0.5 + (C.wind >= 14 ? 1.2 : 0) + (C.wind >= 22 ? 0.6 : 0) : 0; } },
+    paddle:    { zone: "surf",    cd: 170, go: evPaddle,   w: function (C) { return C.L.d > 0.45 && !C.storm && C.rain < 0.3 && C.wind < 26 && !C.closing ? (C.wind < 14 ? 1.5 : 0.8) : 0; } },   // calm water is paddle weather
+    yoga:      { zone: "act",     cd: 1500, go: evYoga,    w: function (C) { return !C.wet && C.wind < 30 && C.h >= 6.6 && C.h < 9.8 ? 2.2 : 0; } },
+    bici:      { zone: "path",    cd: 140, go: evBike,     w: function (C) { return !C.wet && !C.closing && C.h >= 7 && C.h < 21.5 ? 1.0 : 0; } },
+    campamento: { zone: "camp",   cd: 21600, go: evCamp,   w: function (C) { return C.night && !C.wet && C.h >= 21.5 && campNight(C) ? 1.2 : 0; } },
     delfines:  { zone: "dolph",   cd: 400, go: evDolphins, w: function (C) { return C.L.d > 0.6 && !C.storm && C.rain < 0.3 && C.wind < 25 ? ((C.h >= 7 && C.h < 10) || (C.h >= 16 && C.h < 18) ? 1.5 : 0.9) : 0; } },
     pareja:    { zone: "sand",    cd: 180, go: function (t, C, f) { return evMeet(t, C, f, true); }, w: function (C) { return !C.wet && !C.closing ? 0.8 * (C.love ? 4 : 1) * (C.L.tw > 0.3 ? 1.8 : 1) * (C.fullMoon && C.night ? 1.6 : 1) : 0; } },
     platica:   { zone: "sand",    cd: 150, go: function (t, C, f) { return evMeet(t, C, f, false); }, w: function (C) { return !C.wet && !C.closing ? 0.9 : 0; } },
     pelea:     { zone: "bar",     cd: 600, go: evFight,    w: function (C) { return C.closing ? 0 : ((C.h >= 20 || C.h < 3) ? 0.5 : (C.h >= 14 ? 0.12 : 0)) * (C.weekend ? 1.8 : 1); } },
+    asada:     { zone: "grill",   cd: 600, go: evGrill,    w: function (C) { return !C.wet && !C.closing && C.h >= 12.5 && C.h < 22.5 ? (C.weekend ? 1.7 : 0.9) : 0; } },
     gaviotas:  { zone: "sand",    cd: 220, go: evGulls,    w: function (C) { return C.L.d > 0.5 && !C.wet && C.wind < 28 ? 1.1 : 0; } },
     papalote:  { zone: "sand",    cd: 300, go: evKite,     w: function (C) { return C.L.d > 0.5 && !C.wet && C.wind >= 12 && C.wind < 34 ? 1.3 : 0; } },
     corredor:  { zone: "path",    cd: 120, go: function (t, C, f) { return evCross(t, C, f, "jog"); }, w: function (C) { return C.wet || C.closing ? 0 : (C.h >= 6.3 && C.h < 9.5 ? 1.5 : (C.h >= 17 && C.h < 19 ? 0.8 : 0)); } },
@@ -750,7 +1033,12 @@
     fuegos:    { zone: "sky",     cd: 1500, go: evFireworks, w: function (C) { return C.night && C.clear && C.fiesta && (C.h >= 20 || C.h < 1.5) ? 6 : 0; } },   // extra shows on fiestas; the nightly ones come from showDue()
     tortuga:   { zone: "sand",    cd: 900, go: evTurtle,   w: function (C) { return C.night && !C.wet && C.month >= 5 && C.month <= 10 && (C.h >= 21 || C.h < 4.5) ? 0.9 : 0; } }
   };
-  var EXCL = { hammock: 1, fire: 1, bar: 1 };                // zones where a forced event must still wait for the current one
+  (function () {                                            // the twelve acts join the director; only today's four have any weight
+    for (var i = 0; i < ACTS.length; i++) (function (n) {
+      EVENTS[n] = { zone: "act", cd: 170, go: ACT[n], w: function (C) { var k = C.acts[n]; return k && !C.wet && !C.closing && (!ACT_OK[n] || ACT_OK[n](C)) ? 1.1 * k : 0; } };
+    })(ACTS[i]);
+  })();
+  var EXCL = { hammock: 1, fire: 1, bar: 1, grill: 1, camp: 1 };                // zones where a forced event must still wait for the current one
   function run(name, t, C, force) {
     var E = EVENTS[name]; if (!E || (force && EXCL[E.zone] && busy(E.zone))) return false;
     if (E.go(t, C, force) === false) return false;
@@ -788,9 +1076,9 @@
     init: function (painter) { P = painter; R = P.R; },
     /* called every frame from sprites.js at the right z positions */
     sky: function (t, L) { if (pelican.t >= 0) drawPelican(t, L); },
-    glow: function (t, L) { boatLights(t, L); drawLayer("glow", t, L); },         // after the lighting pass: fireworks keep their colour at night
+    glow: function (t, L) { boatLights(t, L); if (camp && camp.lamp && L.d < 0.6) { P.radial(TENT.x, TENT.y - 12, 40, "rgba(255,190,110,A)", 0.4 * (1 - L.d)); if (camp.state === "hang") P.radial(TENT.x, TENT.y + 8, 16, "rgba(255,211,107,A)", 0.6); } if (grill && grill.lit && L.d < 0.6) { grillFire(935, 500, t); P.radial(935, 494, 46, "rgba(255,150,60,A)", 0.3 * (1 - L.d)); } drawLayer("glow", t, L); },         // after the lighting pass: fireworks keep their colour at night
     horizon: function (t, L) { schedule(t, L); drawSea(t, L); if (ferry.t >= 0) drawFerry(t, L); if (boat.t >= 0) drawBoat(t, L); },
-    sand: function (t, dt, S, L, fireLit) { fireOn = fireLit; if (crab.t >= 0) drawCrab(t); updFlies(t, dt, L); var grillOn = drawGrill(S); updSmoke(t, dt, L, S, fireLit, grillOn); updDebris(t, dt, S); },
+    sand: function (t, dt, S, L, fireLit) { fireOn = fireLit; for (var ci = castles.length - 1; ci >= 0; ci--) { if (t > castles[ci].until) castles.splice(ci, 1); else drawCastle(castles[ci].x, castles[ci].y, 1); } if (crab.t >= 0) drawCrab(t); updFlies(t, dt, L); var grillOn = drawGrill(S, t); updSmoke(t, dt, L, S, fireLit, grillOn); updDebris(t, dt, S); },
     front: function (t, dt, S, L) { updateAgents(t, dt, S, L); director(t, CTX); drawAgents(t, L); },
     /* the hammock guest, painted by sprites.js right behind / in front of the cloth; boost = extra swing while occupied */
     hammockBack: function (t, swing, G) { hammockGuest(t, swing, G, false); },
@@ -800,8 +1088,9 @@
     events: function () { var n = []; for (var k in EVENTS) n.push(k); return n; },
     trigger: function (name) { if (EVENTS[name]) pending.push(name); },
     last: function () { return lastEvent; },
+    today: function () { return actsList.slice(); },             // the four acts picked for the scene's date (the first is the star)
     /* pre-simulate `sec` seconds (t from -sec to 0) so patrons are already seated in a fresh render (?warm=120) */
-    warm: function (sec, S, L) { nextArrival = -sec + 3; nextSpecial = -sec + 20; fireOn = L.lightsOn > 0.05 && !(S.weather && S.weather.rain >= 0.3); for (var t = -sec; t < 0; t += 0.1) { updateAgents(t, 0.1, S, L); while (pending.length) run(pending.shift(), t, CTX, true); } },
+    warm: function (sec, S, L) { nextArrival = -sec + 3; nextSpecial = -sec + 20; fireOn = L.lightsOn > 0.05 && !(S.weather && S.weather.rain >= 0.3); warming = true; for (var t = -sec; t < 0; t += 0.1) { updateAgents(t, 0.1, S, L); while (pending.length) run(pending.shift(), t, CTX, true); } warming = false; },
     count: function () { return agents.length; }
   };
 })(window);

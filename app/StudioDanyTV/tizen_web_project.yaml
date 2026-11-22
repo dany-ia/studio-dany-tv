@@ -46,6 +46,7 @@ files:
   - playlists.json
   - config.local.json
   - js/spotify.js
+  - js/hue.js
   - decorations.json
   - fonts/PressStart2P-Regular.ttf
   - fonts/VT323-Regular.ttf

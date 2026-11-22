@@ -21,6 +21,7 @@ html,body{margin:0;width:100%;height:100%;background:#05060f;overflow:hidden;cur
 .weather{font-weight:300;font-size:33px;margin-top:8px;line-height:1.28;letter-spacing:.4px;color:var(--soft);text-shadow:0 1px 3px rgba(0,0,0,.5),0 0 16px rgba(0,0,0,.45)}
 .weather b{color:var(--accent);font-weight:500}
 .weather .lbl{color:var(--soft)}
+.weather .emo{font-size:36px;text-shadow:none;vertical-align:-2px}
 .weather .sep{color:rgba(255,240,215,.32);margin:0 12px}
 .weather .warn{color:#9a8a6a}
 

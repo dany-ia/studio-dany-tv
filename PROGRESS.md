@@ -138,6 +138,51 @@ Written in a Claude chat session against the working tree; verified only in head
   or plain "spotify". At a slot boundary the app no longer replaces music the user chose; the slot playlist returns
   when theirs ends. Not testable headless (needs the broker): check on the TV.
 
+## v0.5.0 (2026-11-16): tiki bar remodel, carne asada, wardrobe rules, emoji weather (NOT yet on the TV)
+- Bar remodel in sprites.js, same footprint (ridge y=252, eave y=312, posts, wall, counter top y=420, stools) so props,
+  decorations.json, patrons and the bartender keep their places. The "stains" around the roof were the old straw
+  strokes: they were scattered over the eave's full width at every height, so near the ridge they fell outside the
+  roof. New: five thatch tiers with ragged hems and a clean outline, lashed bamboo ridge with crossed finials, bamboo
+  posts, cane back wall with bottles of four shapes, two rattan pendants, a torch on each outer post, cane-front
+  counter with two carved tiki masks, cushioned bamboo stools. Night pass `barNight` after the tint: neon DANICKYS
+  letters (tiki sign only), LED strips under the shelves and the counter, lit pendants, glowing mask eyes (two cached
+  layers) and per-frame torch flames. PROPSBOX grew 4 px up for the sign ropes.
+- decorations.json: Christmas palm and gifts, the big Halloween pumpkin and the whale-shark sign moved to x=372-392
+  (they stood where the fire pit and chairs are since v0.4.3).
+- Also in this batch: carne asada event at the grill (`asada`; the grill only burns while someone cooks), women with
+  long hair and couples always a man and a woman, weather emoji with a text fallback, "radio de spotify" label for
+  Spotify-generated playlists, even lighting on the leaning surfboard.
+
+## v0.5.1 (2026-11-16): daily acts, yoga class, paddle board, bicycles, tent (NOT yet on the TV)
+- Ocurrencias: eleven small acts (baile, rueda, resbalon, sombrero, castillo, malabares, guitarra, saludo, cangrejo,
+  siesta, volibol); each date picks four from a scrambled date seed, the first is the day's star (x2). Zone "act", one
+  at a time. The dev overlay shows "ocurrencias de hoy" and can fire any of them.
+- Yoga is a regular morning class (06:35-09:50): an instructor and 3-5 people on mats, poses in step.
+- Paddle board replaces the surfer (`paddle`): standing, slow, calm-water weights; 20% fall in and finish kneeling.
+- Bicycles (`bici`): one or two riders cross the beach, 07:00-21:30.
+- Tent (`campamento`): about one night in three by date (`campNight`), pitched 21:30-24:00 between the right palm and
+  the chairs (TENT 384,436), lantern, they sleep through the closed hours and pack at dawn.
+- `sandX` keeps act spots at x >= 300: left of that the now-playing block covers the sand. decorations.json: Christmas
+  palm and whale-shark sign nudged clear of the tent spot.
+
+## v0.6.0 (2026-11-21): Philips Hue follows the beach; Spotify diagnosis (NOT yet on the TV or the Studio)
+- Spotify on 2026-11-21: the TV had fallen back to the stream radio (no cover, station ads, arrows change stations).
+  Cause found from the LAN: the Connect device in config.local.json ("Living Room", the Bose soundbar) was no longer in
+  the account's device list (only the Mac Studio, the TV, "Study speaker" and "Robotina"), so `play?device_id=` fails.
+  Also the broker's first /token took 11 s (the Studio apparently waking) against the app's 8 s timeout. App changes:
+  token timeout 20 s; the radio line now says why Spotify is not playing ("bocina Living Room no disponible").
+- Hue: bridge BSB003 at 192.168.0.49 (id fc268cfffe1164a4), paired as "studiodany#tv"; key in `.local/hue.json`
+  (git-ignored). The bridge redirects HTTP to HTTPS with its own certificate, so the TV cannot call it: the broker got a
+  `POST /hue` proxy (same app key; GET/PUT on /lights and /groups only; follows the bridge through
+  discovery.meethue.com if its IP changes). Install on the Studio with `sh tools/hue-install.sh user@host` (copies only
+  the broker script and hue.json, never .local/spotify).
+- `js/hue.js` (rules chosen by Dany): zone "Cinema" (group 85, 11 lights), golden hour to midnight on the real clock
+  and real weather, ambience + shows. Never sends "on". One slow group change per phase (dorada, atardecer,
+  crepusculo, noche, lluvia); fireworks dim the room and flash a colour per burst (max 1/s) through `Ambient.onFx`;
+  lightning flashes white. Colour and brightness are saved when the window opens and put back at midnight. YELLOW with
+  the overlay open = 20 s demo. Tested against a mock broker (headless) and the proxy functions against the real
+  bridge (read-only); no light has been changed yet.
+
 ## Next action (phase 2)
 - Build `app/StudioDanyTV` from `reference/tv_ambient_v1.html`: pixel clock, Spanish date, Open-Meteo,
   lofi radio on OK, procedural city at 60 fps on the TV engine, scanlines/vignette. Autorun on power-on.
